@@ -1,6 +1,6 @@
 # aspire-si-gates: how it works
 
-Mapped at 2026-12-05 from commit fc5a869 by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit 376181b by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,9 +8,9 @@ aspire-si-gates is the Stage 1 data gates for role-training sets: one standard-l
 
 6 parts, mostly Python (13 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 4 doors; the busiest is ci, which reaches 2 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.
 
-## What changed since 2026-11-11 (967bf47)
+## What changed since 2026-12-05 (fc5a869)
 
-Nothing structural changed since 2026-11-11; 2 files changed content.
+Nothing structural changed since 2026-12-05; 1 file changed content.
 
 ## What comes in
 

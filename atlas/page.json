@@ -19,21 +19,23 @@
   "changes": {
     "fileCounts": {
       "added": 0,
-      "changed": 2,
+      "assigned": 0,
+      "changed": 1,
       "moved": 0,
       "parts": 1,
-      "removed": 0
+      "removed": 0,
+      "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-11-11; 2 files changed content.",
+        "sentence": "Nothing structural changed since 2026-12-05; 1 file changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "967bf472674f4bc95d2b4bff54e70dd20fc8f432",
-      "generatedAt": "2026-11-11T22:07:37.869Z"
+      "commit": "fc5a869d5a1efaa7c6984fe032ba6ea85b99a817",
+      "generatedAt": "2026-12-05T18:31:59.336Z"
     },
     "unchanged": true
   },
@@ -42,7 +44,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "fc5a869d5a1efaa7c6984fe032ba6ea85b99a817",
+  "commit": "376181b9e8225bab6cc56ae6dc47f548ba539464",
   "defaultBranch": "main",
   "derived": "6 parts, mostly Python (13 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 4 doors; the busiest is ci, which reaches 2 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.",
   "doors": [
@@ -177,9 +179,9 @@
   "duplicatesLead": null,
   "duplicatesNote": [],
   "edges": [],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T18:31:59.336Z",
+  "generatedAt": "2026-12-05T19:22:13.178Z",
   "limits": [
     "3 reads go to a path their caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
