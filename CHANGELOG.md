@@ -2,6 +2,18 @@
 
 All notable changes to this project are recorded here, in the Keep a Changelog format.
 
+## [1.8.0] - 2026-12-06
+
+- Migrated the standalone gate tests to a strictly synthetic toy corpus (generic `SYN-*` / `SYN-AP-*` ids and
+  invented prose such as `Alpha Corp`), with no sealed evaluation data or Verifier curriculum text. The new tests
+  cover the training/apply boundary refusals, the planted-flaw trace-leak gate and its two-step carve-out, the
+  incremental `check_against` exclusivity rules, and every whole-set gate (floors, pairs, diversity, formula and
+  phrase caps, the freeze report and `validate_training_set`).
+- This lifts coverage of the repository's own tests from 68% to 100%, so the CI coverage floor is ratcheted from
+  68 to 90 (`--cov-fail-under=90`).
+- No change to the shipped package source behaviour beyond the version string, so `gates_identity()` reports a new
+  hash only because its version field changed.
+
 ## 1.7.6 - first PyPI release (2026-10-29)
 
 - Published to PyPI as `aspire-si-gates` 1.7.6 (trusted publishing, with provenance). Role-set and
