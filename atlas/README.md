@@ -1,27 +1,28 @@
 # aspire-si-gates: how it works
 
-Mapped at 2026-12-05 from commit 376181b by Atlas 1.28.0.
+Mapped at 2026-12-06 from commit 3b4f95b by Atlas 1.28.0.
 
 ## What this is
 
 aspire-si-gates is the Stage 1 data gates for role-training sets: one standard-library Python package that decides whether a row, a batch or a frozen set is fit to train on. It reads the rows it is given and nothing else. (written by a person)
 
-6 parts, mostly Python (13 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 4 doors; the busiest is ci, which reaches 2 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.
+6 parts, mostly Python (19 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 4 doors; the busiest is ci, which reaches 2 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.
 
-## What changed since 2026-12-05 (fc5a869)
+## What changed since 2026-12-05 (376181b)
 
-Nothing structural changed since 2026-12-05; 1 file changed content.
+- ci now also runs tests/test_batch_gates.py, tests/test_check_against_more.py, tests/test_item_validation.py and 2 more.
+- 6 files added and 5 changed content, across 4 parts.
 
 ## What comes in
 
-1. **ci.** On a pull request; on a push to main touching 6 paths; or by hand. Runs tests/test_apply_item.py, tests/test_closed_form.py, tests/test_material_and_puzzles.py and 3 more.
+1. **ci.** On a pull request; on a push to main touching 6 paths; or by hand. Runs tests/test_apply_item.py, tests/test_batch_gates.py, tests/test_check_against_more.py and 8 more.
 2. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 3. **Release.** When a release is published. Checks src/.
 4. **aspire_si_gates** (the package people import). Loads src/aspire_si_gates/__init__.py.
 
 ## What happens through ci
 
-1. The workflow runs 6 files in tests.
+1. The workflow runs 11 files in tests.
 2. That reaches src (6 files).
 
 ## Who reads the results

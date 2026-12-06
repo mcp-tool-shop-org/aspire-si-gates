@@ -112,8 +112,8 @@
         "path": ".gitattributes"
       },
       {
-        "commits": 4,
-        "lines": 54,
+        "commits": 5,
+        "lines": 56,
         "path": ".github/workflows/ci.yml"
       },
       {
@@ -202,8 +202,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 4,
-        "lines": 156,
+        "commits": 5,
+        "lines": 162,
         "path": "atlas/README.md"
       },
       {
@@ -212,18 +212,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 4,
-        "lines": 494,
+        "commits": 5,
+        "lines": 512,
         "path": "atlas/page.json"
       },
       {
-        "commits": 4,
-        "lines": 569,
+        "commits": 5,
+        "lines": 611,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 4,
-        "lines": 3571,
+        "commits": 5,
+        "lines": 3846,
         "path": "atlas/structure.json"
       },
       {
@@ -407,9 +407,9 @@
     "level": "low",
     "reason": "fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions"
   },
-  "generatedAt": "2026-12-05T19:22:13.178Z",
+  "generatedAt": "2026-12-06T08:05:20.966Z",
   "generatedFrom": {
-    "commit": "376181b9e8225bab6cc56ae6dc47f548ba539464"
+    "commit": "3b4f95b81fccaa3e3757a21d1f857115f536d864"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -421,7 +421,7 @@
   },
   "pairs": [],
   "parameters": {
-    "appliedChangesetLimit": 14.75,
+    "appliedChangesetLimit": 16.25,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -430,16 +430,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "both",
-    "headDate": "2026-12-05T14:01:12-05:00",
-    "inScopeFiles": 59,
+    "headDate": "2026-12-05T15:11:32-05:00",
+    "inScopeFiles": 65,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 5,
+    "qualifyingCommits": 6,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-06-08T19:01:12.000Z",
+    "since": "2026-06-08T20:11:32.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

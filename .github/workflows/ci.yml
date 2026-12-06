@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install pytest pytest-cov
-      - run: python -m pytest -q --cov=src/aspire_si_gates --cov-report=term --cov-fail-under=68
+      - run: python -m pytest -q --cov=src/aspire_si_gates --cov-report=term --cov-fail-under=90
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: matrix.python-version == '3.12'
         with:
