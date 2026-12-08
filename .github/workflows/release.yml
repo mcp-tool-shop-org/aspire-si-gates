@@ -1,24 +1,20 @@
-# Publishes aspire-si-gates to PyPI when a GitHub release is published.
-# Jobs: build, provenance, publish, upload.
-# Trusted publishing: PyPI trusts this repository, this file name, and the
-# pypi environment. No API token is stored.
-# It runs only when a GitHub release is published: there is no manual trigger, so nothing
-# else can reach the publish job. It is not push-triggered.
-# Undo: delete the release asset. A PyPI file is yanked.
-# Owner: the Publisher.
+# Publishes aspire-si-gates to PyPI and creates an immutable GitHub Release (draft-first flow).
+# Triggered by pushing a v* tag or manually via workflow_dispatch on a release tag.
+# Trusted publishing: PyPI uses OIDC (`pypi` environment), GitHub Release is created as a draft,
+# populated with build artifacts + SLSA build provenance attestation, and published last.
 
 name: Release
 
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   build:
@@ -26,18 +22,25 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    outputs:
-      hashes: ${{ steps.hash.outputs.hashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
         with:
-          python-version: "3.15"
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install locked build tools
+        run: uv sync --frozen --group dev --python "3.12"
 
       - name: The tag matches the version
         run: |
-          python - <<'PY'
+          uv run --no-sync python - <<'PY'
           import os
           import pathlib
           import re
@@ -59,19 +62,18 @@ jobs:
                   f"tag {ref_name} does not match pyproject version {version}"
               )
           init = pathlib.Path("src/aspire_si_gates/__init__.py").read_text(encoding="utf-8")
-          gates_version = re.search(r'^GATES_VERSION = "([^"]+)"', init, re.M).group(1)
+          gates_version = re.search(r'^GATES_VERSION = "([^"]+)"', init, re.MULTILINE).group(1)
           if gates_version != version:
               raise SystemExit(
                   f"GATES_VERSION {gates_version} in __init__.py does not match pyproject version {version}"
               )
           PY
 
-      - name: Build
-        run: uv build
-
-      - name: Hash the distributions
-        id: hash
-        run: echo "hashes=$(sha256sum dist/* | base64 -w0)" >> "$GITHUB_OUTPUT"
+      - name: Build and check distributions
+        run: |
+          uv build --out-dir dist
+          uv run --no-sync twine check --strict dist/*
+          (cd dist && sha256sum * > SHA256SUMS.txt)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -80,45 +82,55 @@ jobs:
 
   publish:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: pypi
     permissions:
       id-token: write
-      actions: read
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
-          path: dist
+          path: dist/
 
-      - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
-  provenance:
-    needs: build
-    permissions:
-      actions: read
-      id-token: write
-      contents: write
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
-    with:
-      base64-subjects: ${{ needs.build.outputs.hashes }}
-      upload-assets: true
-
-  upload:
-    needs: build
+  release:
+    needs: [build, publish]
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
-          path: dist
+          path: dist/
 
-      - name: Attach the wheel and the sdist
+      - name: Create draft GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release upload "${{ github.ref_name }}" dist/*.whl dist/*.tar.gz
+        run: |
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" \
+              --draft \
+              --verify-tag \
+              --title "aspire-si-gates ${GITHUB_REF_NAME}" \
+              --generate-notes
+          fi
+
+      - name: Attest SLSA build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "dist/*"
+
+      - name: Upload assets and publish immutable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+          gh release edit "${GITHUB_REF_NAME}" --draft=false

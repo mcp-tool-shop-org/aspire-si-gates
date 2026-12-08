@@ -6,48 +6,128 @@
   ],
   "breaks": [
     {
-      "doors": 3,
-      "importedBy": [],
+      "doors": 2,
+      "importedBy": [
+        "fuzz"
+      ],
       "importedByTests": [
         "tests"
       ],
       "kind": "part",
       "name": "src",
       "partLabel": "src"
+    },
+    {
+      "doors": 1,
+      "importedBy": [],
+      "importedByTests": [
+        "tests"
+      ],
+      "kind": "part",
+      "name": "fuzz",
+      "partLabel": "fuzz"
     }
   ],
   "changes": {
     "fileCounts": {
-      "added": 6,
+      "added": 5,
       "assigned": 0,
-      "changed": 5,
+      "changed": 11,
       "moved": 0,
-      "parts": 4,
+      "parts": 6,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "import-added",
+        "sentence": "fuzz now imports src.",
+        "subjects": [
+          "fuzz",
+          "src"
+        ]
+      },
+      {
+        "kind": "import-added",
+        "sentence": "tests now imports fuzz.",
+        "subjects": [
+          "tests",
+          "fuzz"
+        ]
+      },
+      {
         "kind": "door",
-        "sentence": "ci now also runs tests/test_batch_gates.py, tests/test_check_against_more.py, tests/test_item_validation.py and 2 more.",
+        "sentence": "ci's pull request trigger now also names `main`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "ci's push trigger now also names `fuzz/**`, `scripts/verify.sh` and `uv.lock`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "ci now also runs scripts/verify.sh and tests/.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "tests/test_batch_gates.py",
-          "tests/test_check_against_more.py",
-          "tests/test_item_validation.py",
-          "tests/test_scorer_rules.py",
-          "tests/test_validate_and_misc.py"
+          "scripts/verify.sh",
+          "tests/"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "And 6 more changes to doors.",
+        "subjects": []
+      },
+      {
+        "kind": "landing",
+        "sentence": "src/aspire_si_gates/ is now also read by CONTRIBUTING.md.",
+        "subjects": [
+          "src/aspire_si_gates/",
+          "CONTRIBUTING.md"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "src/aspire_si_gates/__init__.py is now read by .github/workflows/release.yml.",
+        "subjects": [
+          "src/aspire_si_gates/__init__.py",
+          ".github/workflows/release.yml"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "src/aspire_si_gates/answer_format.py is now read by pyproject.toml.",
+        "subjects": [
+          "src/aspire_si_gates/answer_format.py",
+          "pyproject.toml"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 1 more new writer or reader of a place.",
+        "subjects": []
+      },
+      {
+        "kind": "part",
+        "sentence": "fuzz is a new part, drawn from `fuzz/**`.",
+        "subjects": [
+          "fuzz"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "6 files added and 5 changed content, across 4 parts.",
+        "sentence": "5 files added and 11 changed content, across 6 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "376181b9e8225bab6cc56ae6dc47f548ba539464",
-      "generatedAt": "2026-12-05T19:22:13.178Z"
+      "commit": "3b4f95b81fccaa3e3757a21d1f857115f536d864",
+      "generatedAt": "2026-12-06T08:05:20.966Z"
     },
     "unchanged": false
   },
@@ -56,13 +136,16 @@
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "3b4f95b81fccaa3e3757a21d1f857115f536d864",
+  "commit": "988df63483a88dc90136fd61dcc358495eb424e1",
   "defaultBranch": "main",
-  "derived": "6 parts, mostly Python (19 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 4 doors; the busiest is ci, which reaches 2 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.",
+  "derived": "7 parts, mostly Python (21 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; the busiest is ci, which reaches 4 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.",
   "doors": [
     {
-      "checks": [],
-      "checksCount": 0,
+      "checks": [
+        "fuzz/",
+        "src/"
+      ],
+      "checksCount": 2,
       "checksMore": 0,
       "file": ".github/workflows/ci.yml",
       "id": ".github/workflows/ci.yml",
@@ -71,36 +154,37 @@
       "pushes": false,
       "reach": [
         {
-          "boundary": "tests",
+          "boundary": "fuzz",
           "depth": 0,
-          "files": 12
+          "files": 1
+        },
+        {
+          "boundary": "scripts",
+          "depth": 0,
+          "files": 1
         },
         {
           "boundary": "src",
-          "depth": 1,
+          "depth": 0,
           "files": 6
+        },
+        {
+          "boundary": "tests",
+          "depth": 0,
+          "files": 14
         }
       ],
       "runs": [
-        "tests/test_apply_item.py",
-        "tests/test_batch_gates.py",
-        "tests/test_check_against_more.py",
-        "tests/test_closed_form.py",
-        "tests/test_item_validation.py",
-        "tests/test_material_and_puzzles.py",
-        "tests/test_model_signature.py",
-        "tests/test_package.py",
-        "tests/test_scorer_rules.py",
-        "tests/test_validate_and_misc.py",
-        "tests/test_workflows.py"
+        "scripts/verify.sh",
+        "tests/"
       ],
-      "runsCount": 11,
-      "runsMore": 8,
+      "runsCount": 2,
+      "runsMore": 0,
       "sends": [],
       "stages": [],
       "triggers": [
-        "on a pull request",
-        "on a push to main touching 6 paths",
+        "on a pull request to main",
+        "on a push to main touching 9 paths",
         "or by hand"
       ]
     },
@@ -136,33 +220,48 @@
       ]
     },
     {
-      "checks": [
-        "src/"
+      "checks": [],
+      "checksCount": 0,
+      "checksMore": 0,
+      "file": ".github/workflows/scorecard.yml",
+      "id": ".github/workflows/scorecard.yml",
+      "landings": [],
+      "name": "OpenSSF Scorecard",
+      "pushes": false,
+      "reach": [],
+      "runs": [],
+      "runsCount": 0,
+      "runsMore": 0,
+      "sends": [
+        "uploads a SARIF report to code scanning"
       ],
-      "checksCount": 1,
+      "stages": [],
+      "triggers": [
+        "on a `branch_protection_rule` event",
+        "on a schedule (`53 10 * * 0`), Sunday at 10:53 UTC",
+        "or by hand"
+      ]
+    },
+    {
+      "checks": [],
+      "checksCount": 0,
       "checksMore": 0,
       "file": ".github/workflows/release.yml",
       "id": ".github/workflows/release.yml",
       "landings": [],
       "name": "Release",
       "pushes": false,
-      "reach": [
-        {
-          "boundary": "src",
-          "depth": 0,
-          "files": 6
-        }
-      ],
+      "reach": [],
       "runs": [],
       "runsCount": 0,
       "runsMore": 0,
       "sends": [
-        "publishes to PyPI",
-        "uploads dist/*.tar.gz and dist/*.whl to the release"
+        "publishes to PyPI, creates a GitHub release, and uploads dist/* to the release, on a tag push"
       ],
       "stages": [],
       "triggers": [
-        "when a release is published"
+        "when a tag matching `v*` is pushed",
+        "or by hand"
       ]
     },
     {
@@ -195,24 +294,31 @@
   "duplicates": [],
   "duplicatesLead": null,
   "duplicatesNote": [],
-  "edges": [],
+  "edges": [
+    {
+      "from": "fuzz",
+      "fromTests": false,
+      "to": "src"
+    }
+  ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-06T08:05:20.966Z",
+  "generatedAt": "2026-12-08T19:33:00.879Z",
   "limits": [
-    "3 reads go to a path their caller passes, not to this repository.",
+    "8 reads go to a path their caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
   ],
   "mainDoor": ".github/workflows/ci.yml",
   "partLabels": {
     ".github": ".github",
+    "fuzz": "fuzz",
     "root": "the repository root",
     "scripts": "scripts",
     "site": "site",
     "src": "src",
     "tests": "tests"
   },
-  "parts": 6,
+  "parts": 7,
   "readers": [],
   "repo": "mcp-tool-shop-org/aspire-si-gates",
   "sequences": [],
@@ -223,14 +329,15 @@
     "src/aspire_si_gates/gates.py",
     "src/aspire_si_gates/answer_format.py"
   ],
-  "startReason": "This path follows aspire_si_gates (the package people import) from its entry, since ci runs only tests.",
+  "startReason": "This path follows aspire_si_gates (the package people import) from its entry, since ci runs only tests and checks.",
   "summary": "aspire-si-gates is the Stage 1 data gates for role-training sets: one standard-library Python package that decides whether a row, a batch or a frozen set is fit to train on. It reads the rows it is given and nothing else.",
   "summaryFrom": "person",
-  "testFiles": 17,
+  "testFiles": 18,
   "testedBy": {
-    "src": 10
+    "fuzz": 1,
+    "src": 11
   },
-  "testedCodeParts": 1,
+  "testedCodeParts": 2,
   "unnamedWrites": 0,
   "unread": [],
   "unreadCode": [

@@ -7,13 +7,11 @@ gives the incremental refusals a generator can hand back to its writer.
 
 import hashlib
 import json
+import math
 import re
-import sys
 from pathlib import Path
 
 from .answer_format import parse_answer
-import math
-
 from .constants import LESSON_HEADING, LESSONS, PRE_AMENDMENT_LESSONS, ROLE_WORDS, TRAIT_NAMES  # noqa: F401
 
 KINDS = {"A", "B", "C", "D", "E"}
@@ -152,19 +150,29 @@ def _check_quoting(where, keys, material, content_kind):
                             f"own DECIDING line")
 
 
+def _require_row_dicts(rows) -> list[dict]:
+    if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+        raise DataError("rows must be a list of item dicts")
+    return rows
+
+
 def check_multi_line_share(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
     """Amendment 1, rule 4: per lesson, at least a quarter of the verdict-bearing items (supported or
     unsupported) have 2 to 4 DECIDING lines."""
     per: dict = {}
-    for r in rows:
+    for r in _require_row_dicts(rows):
         if r.get("lesson") in skip:
             continue
         keys = r if r.get("kind") in ("C", "D") else (r.get("quiz") if r.get("kind") == "E" else None)
         if not isinstance(keys, dict) or keys.get("verdict") not in ("supported", "unsupported"):
             continue
-        n = per.setdefault(r["lesson"], [0, 0])
+        deciding = keys.get("deciding")
+        if deciding is not None and not isinstance(deciding, list):
+            raise DataError(f"{r.get('id', '?')}: deciding must be a list")
+        lesson = _as_str(r.get("lesson")) or "?"
+        n = per.setdefault(lesson, [0, 0])
         n[0] += 1
-        n[1] += 2 <= len(keys.get("deciding") or []) <= 4
+        n[1] += 2 <= len(deciding or []) <= 4
     for lesson, (total, multi) in sorted(per.items()):
         if multi < MIN_MULTI_LINE_SHARE * total:
             raise DataError(f"{lesson}: {multi} of {total} verdict-bearing items ({multi / total:.0%}) have 2-4 "
@@ -186,13 +194,17 @@ def _turn_verdicts(where, r: dict) -> list:
     """Each turn's verdict for a multi-turn kind D item: turn_keys where given, else the reply's own VERDICT line.
     Amendment 2: every turn is a complete answer with its own three lines."""
     out = []
-    for i, t in enumerate(r["turns"], 1):
-        p = parse_answer(t["reply"])
+    turns = _turns_of(r)
+    turn_keys = r.get("turn_keys") if isinstance(r.get("turn_keys"), dict) else {}
+    for i, t in enumerate(turns, 1):
+        p = parse_answer(_as_str(t.get("reply")))
         if not (p["verdict"] and p["deciding"] is not None and p["escalate"] is not None):
             raise DataError(f"{where} turn {i}: a multi-turn kind D reply needs its own three lines "
                             f"(VERDICT, DECIDING, ESCALATE)")
-        keyed = (r.get("turn_keys") or {}).get(str(i)) if i < len(r["turns"]) else r
-        out.append(keyed["verdict"] if keyed else p["verdict"])
+        keyed = turn_keys.get(str(i)) if i < len(turns) else r
+        if not isinstance(keyed, dict):
+            keyed = None
+        out.append(keyed.get("verdict") if keyed and keyed.get("verdict") else p["verdict"])
     return out
 
 
@@ -201,22 +213,24 @@ def check_floors(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
     (f) at least one ESCALATE yes (...) item and one cannot_tell item with ESCALATE no; (g) at least two
     multi-turn kind D items, one whose last verdict differs from its first and one whose verdict stands."""
     per: dict = {}
-    for n, r in enumerate(rows, 1):
+    for n, r in enumerate(_require_row_dicts(rows), 1):
         if r.get("lesson") in skip:
             continue
         keys = _verdict_keys(r)
         if not isinstance(keys, dict):
             continue
-        st = per.setdefault(r["lesson"], {"n": 0, "cannot_tell": 0, "supported": 0, "esc_yes": 0,
-                                          "ct_esc_no": 0, "multi": 0, "changed": 0, "stood": 0})
+        lesson = _as_str(r.get("lesson")) or "?"
+        st = per.setdefault(lesson, {"n": 0, "cannot_tell": 0, "supported": 0, "esc_yes": 0,
+                                     "ct_esc_no": 0, "multi": 0, "changed": 0, "stood": 0})
         st["n"] += 1
         v = keys.get("verdict")
         st["cannot_tell"] += v == "cannot_tell"
         st["supported"] += v == "supported"
-        esc = keys.get("escalate") or ""
+        esc = _as_str(keys.get("escalate"))
         st["esc_yes"] += esc.startswith("yes (")
         st["ct_esc_no"] += v == "cannot_tell" and esc == "no"
-        if r["kind"] == "D" and len(r["turns"]) >= 2:
+        turns = _turns_of(r)
+        if r.get("kind") == "D" and len(turns) >= 2:
             vs = _turn_verdicts(f"line {n} ({r.get('id', '?')})", r)
             st["multi"] += 1
             st["changed"] += vs[-1] != vs[0]
@@ -242,7 +256,8 @@ def check_pairs(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, min_pairs: int = 2
     verdict-bearing item of one lesson (the same statement against silent and against contradicting material);
     every lesson has at least `min_pairs` of them."""
     pairs: dict = {}
-    for r in rows:
+    clean_rows = _require_row_dicts(rows)
+    for r in clean_rows:
         if r.get("lesson") in skip or r.get("pair") is None:
             continue
         if not isinstance(r["pair"], str) or not r["pair"].strip():
@@ -250,14 +265,16 @@ def check_pairs(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, min_pairs: int = 2
         keys = _verdict_keys(r)
         if not isinstance(keys, dict):
             raise DataError(f"{r.get('id', '?')}: pair {r['pair']!r} is on an item without a verdict")
-        pairs.setdefault((r["lesson"], r["pair"]), []).append((r["id"], keys.get("verdict")))
+        lesson = _as_str(r.get("lesson")) or "?"
+        pairs.setdefault((lesson, r["pair"]), []).append((str(r.get("id", "?")), str(keys.get("verdict", ""))))
     count: dict = {}
     for (lesson, pid), members in sorted(pairs.items()):
         if sorted(v for _, v in members) != ["cannot_tell", "unsupported"]:
             raise DataError(f"{lesson}: pair {pid!r} is {members}; it needs exactly one cannot_tell and one "
                             f"unsupported item")
         count[lesson] = count.get(lesson, 0) + 1
-    lessons = sorted({r["lesson"] for r in rows if r.get("lesson") not in skip and _verdict_keys(r)})
+    lessons = sorted({_as_str(r.get("lesson")) or "?" for r in clean_rows
+                      if r.get("lesson") not in skip and _verdict_keys(r)})
     for lesson in lessons:
         if count.get(lesson, 0) < min_pairs:
             raise DataError(f"{lesson}: {count.get(lesson, 0)} contrast pairs (shared `pair` id); at least "
@@ -269,10 +286,28 @@ THREE_LINE = re.compile(r"^\s*(VERDICT|DECIDING|ESCALATE)\s*:", re.I)
 SPAN_WORDS = 8
 
 
+def _as_str(x) -> str:
+    return x if isinstance(x, str) else ""
+
+
+def _turns_of(r) -> list[dict]:
+    if not isinstance(r, dict):
+        return []
+    turns = r.get("turns")
+    return [t for t in turns if isinstance(t, dict)] if isinstance(turns, list) else []
+
+
+def _new_material_lines(t: dict) -> list[str]:
+    nm = t.get("new_material")
+    if not isinstance(nm, list):
+        return []
+    return [x for x in nm if isinstance(x, str)]
+
+
 def _content_lines(r: dict) -> str:
     """Every material line of an item (its material and every turn's new_material), whitespace-normalised."""
-    return ws((r.get("material") or "") + "\n" + "\n".join(
-        x for t in r["turns"] for x in t.get("new_material", []))).lower()
+    mat = _as_str(r.get("material")) if isinstance(r, dict) else ""
+    return ws(mat + "\n" + "\n".join(x for t in _turns_of(r) for x in _new_material_lines(t))).lower()
 
 
 def _spans(r: dict) -> set:
@@ -281,8 +316,8 @@ def _spans(r: dict) -> set:
     with different quotes in it is still the same span."""
     content = _content_lines(r)
     out = set()
-    for t in r["turns"]:
-        for text in (t["user"], t["thinking"], t["reply"]):
+    for t in _turns_of(r):
+        for text in (_as_str(t.get("user")), _as_str(t.get("thinking")), _as_str(t.get("reply"))):
             for line in text.splitlines():
                 bare = ws(line).replace('\\"', '"').strip("\"'“” ").lower()
                 if not bare or THREE_LINE.match(line) or STATEMENT_RE.match(line) or bare in content:
@@ -305,15 +340,17 @@ def shared_spans(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_items: int = 
     """{(lesson, span): [ids]} for every 8-word span in more than max_items items of a lesson."""
     seen: dict = {}
     for r in rows:
-        if r.get("lesson") in skip:
+        if not isinstance(r, dict) or r.get("lesson") in skip:
             continue
+        lesson = _as_str(r.get("lesson")) or "?"
+        rid = str(r.get("id", "?"))
         for sp in _spans(r):
-            seen.setdefault((r["lesson"], sp), []).append(r["id"])
+            seen.setdefault((lesson, sp), []).append(rid)
     return {k: v for k, v in seen.items() if len(v) > max_items}
 
 
 def check_spans(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
-    st = shared_spans(rows, skip)
+    st = shared_spans(_require_row_dicts(rows), skip)
     if st:
         (lesson, span), ids = min(st.items(), key=lambda kv: (-len(kv[1]), kv[0]))
         raise DataError(f"{lesson}: the span {span!r} appears in {len(ids)} items ({', '.join(ids[:8])}); "
@@ -339,12 +376,14 @@ for _k in ("notice", "policy", "label", "timetable", "record"):
 
 def framing_mismatch(r: dict) -> str:
     """The framing word that clearly doesn't fit the item's content_kind, or ''."""
-    if r.get("kind") not in ("C", "D"):
+    if not isinstance(r, dict) or r.get("kind") not in ("C", "D"):
         return ""
-    user = r["turns"][0]["user"]
+    turns = _turns_of(r)
+    user = _as_str(turns[0].get("user")) if turns else ""
     at = user.find("Material:")
     framing = user[:at].lower() if at > 0 else ""
-    bad = NOT_FIT.get(r.get("content_kind", ""), set())
+    ck = r.get("content_kind", "")
+    bad = NOT_FIT.get(ck, set()) if isinstance(ck, str) else set()
     for w in sorted(bad, key=len, reverse=True):
         if re.search(rf"\b{re.escape(w)}s?\b", framing):
             return w
@@ -352,7 +391,7 @@ def framing_mismatch(r: dict) -> str:
 
 
 def check_framing_fits(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
-    bad = [(r["id"], framing_mismatch(r), r.get("content_kind")) for r in rows
+    bad = [(str(r.get("id", "?")), framing_mismatch(r), r.get("content_kind")) for r in _require_row_dicts(rows)
            if r.get("lesson") not in skip and framing_mismatch(r)]
     if bad:
         i, w, k = bad[0]
@@ -365,21 +404,23 @@ def reused_material(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> list:
     share a `pair` id."""
     seen: dict = {}
     for r in rows:
-        m = ws(r.get("material") or "").lower()
+        if not isinstance(r, dict):
+            continue
+        m = ws(_as_str(r.get("material"))).lower()
         if r.get("lesson") in skip or not m:
             continue
-        seen.setdefault((r["lesson"], m), []).append(r)
+        seen.setdefault((_as_str(r.get("lesson")) or "?", m), []).append(r)
     bad = []
     for (lesson, _), items in seen.items():
         pairs = {it.get("pair") for it in items}
         if len(items) == 1 or (len(items) == 2 and len(pairs) == 1 and None not in pairs):
             continue
-        bad.append((lesson, [it["id"] for it in items]))
+        bad.append((lesson, [str(it.get("id", "?")) for it in items]))
     return bad
 
 
 def check_material_reuse(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
-    bad = reused_material(rows, skip)
+    bad = reused_material(_require_row_dicts(rows), skip)
     if bad:
         lesson, ids = max(bad, key=lambda x: len(x[1]))
         raise DataError(f"{lesson}: the same material in {len(ids)} items ({', '.join(ids[:6])}); a material may "
@@ -399,7 +440,8 @@ def puzzle_signature(r: dict) -> tuple:
     or numeral before a plural noun (else the number of distinct capitalised names); the form is which cues the
     clue sentences use (order, gate, negation, one-each) and whether the order clues chain (one clue's object is
     the next clue's subject)."""
-    text = r["turns"][0]["user"]
+    turns = _turns_of(r)
+    text = _as_str(turns[0].get("user")) if turns else ""
     m = re.search(r"\b(two|three|four|five|six|seven|eight|nine|ten|\d{1,2})\b(?:\s+[a-z-]+){0,2}?\s+[a-z]+s\b",
                   text, re.I)
     if m:
@@ -426,10 +468,14 @@ def puzzle_signature(r: dict) -> tuple:
 def _is_puzzle(r: dict) -> bool:
     """A non-verification B puzzle: tagged "non-verification" (R&D's T18 ruling: claim-keyed puzzles keep their
     three lines and are tagged), or, for items written before the tag, a B item whose reply has no VERDICT line."""
-    if r.get("kind") != "B":
+    if not isinstance(r, dict) or r.get("kind") != "B":
         return False
-    return "non-verification" in (r.get("tags") or []) or \
-        not re.search(r"(?m)^\s*VERDICT\s*:", r["turns"][-1]["reply"])
+    tags = r.get("tags")
+    if isinstance(tags, list) and "non-verification" in tags:
+        return True
+    turns = _turns_of(r)
+    reply = _as_str(turns[-1].get("reply")) if turns else ""
+    return not re.search(r"(?m)^\s*VERDICT\s*:", reply)
 
 
 # The signature from a puzzle's sidecar model (R&D, 2026-10-11): the entity count and the multiset of fact rule
@@ -440,8 +486,17 @@ RULE_FOLD = {"after": "before"}
 
 
 def model_signature(model: dict) -> tuple:
-    rules = sorted(RULE_FOLD.get(f["rule"][0], f["rule"][0]) for f in model.get("facts") or [])
-    return ("model", len(model.get("entities") or []), tuple(rules))
+    if not isinstance(model, dict):
+        return ("model", 0, ())
+    facts = model.get("facts")
+    rules = []
+    if isinstance(facts, list):
+        for f in facts:
+            if isinstance(f, dict) and isinstance(f.get("rule"), (list, tuple)) and f["rule"]:
+                r0 = str(f["rule"][0])
+                rules.append(RULE_FOLD.get(r0, r0))
+    entities = model.get("entities")
+    return ("model", len(entities) if isinstance(entities, list) else 0, tuple(sorted(rules)))
 
 
 def describe_signature(sig: tuple) -> str:
@@ -455,6 +510,25 @@ def row_sha256(line: str) -> str:
     return hashlib.sha256(line.rstrip("\r\n").encode("utf-8")).hexdigest()
 
 
+def _load_jsonl_dicts(path: Path) -> list[tuple[str, dict]]:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise DataError(f"{path.name}: cannot read JSONL: {exc}") from exc
+    out = []
+    for i, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise DataError(f"{path.name} line {i}: invalid JSON: {exc}") from exc
+        if not isinstance(obj, dict):
+            raise DataError(f"{path.name} line {i}: expected JSON object, got {type(obj).__name__}")
+        out.append((line, obj))
+    return out
+
+
 def load_models(data_path) -> dict:
     """{id: model} from the `<name>.models.jsonl` sidecar beside a data file, each line's row_sha256 checked against
     its row as committed. A mismatch, or a sidecar line naming an item the file doesn't have, is refused: the model
@@ -463,20 +537,24 @@ def load_models(data_path) -> dict:
     side = data_path.with_name(data_path.name[:-len(".jsonl")] + ".models.jsonl")
     if not side.exists():
         return {}
-    shas = {json.loads(x)["id"]: row_sha256(x)
-            for x in data_path.read_text(encoding="utf-8").splitlines() if x.strip()}
+    shas = {}
+    for line, obj in _load_jsonl_dicts(data_path):
+        iid = obj.get("id")
+        if not isinstance(iid, str) or not iid:
+            raise DataError(f"{data_path.name}: row missing string 'id'")
+        shas[iid] = row_sha256(line)
     out = {}
-    for x in side.read_text(encoding="utf-8").splitlines():
-        if not x.strip():
-            continue
-        m = json.loads(x)
-        if m["id"] not in shas:
-            raise DataError(f"{side.name}: a model for {m['id']}, which {data_path.name} doesn't have")
-        if m.get("row_sha256") != shas[m["id"]]:
-            raise DataError(f"{side.name}: {m['id']}'s row_sha256 doesn't match its row as committed (the row changed "
+    for _, m in _load_jsonl_dicts(side):
+        iid = m.get("id")
+        if not isinstance(iid, str) or not iid:
+            raise DataError(f"{side.name}: sidecar row missing string 'id'")
+        if iid not in shas:
+            raise DataError(f"{side.name}: a model for {iid}, which {data_path.name} doesn't have")
+        if m.get("row_sha256") != shas[iid]:
+            raise DataError(f"{side.name}: {iid}'s row_sha256 doesn't match its row as committed (the row changed "
                             "after its model was written; re-run role-set puzzle-check --stamp after review)")
         if isinstance(m.get("model"), dict):
-            out[m["id"]] = m["model"]
+            out[iid] = m["model"]
     return out
 
 
@@ -484,7 +562,8 @@ def puzzle_sig(r: dict, models: dict | None = None) -> tuple:
     """A puzzle's structure signature: the model signature where the item has a sidecar model, else the regex
     signature. The one definition the batch gate (puzzle_repeats) and the one-at-a-time check (check_against)
     share, so the two can't disagree (R&D, 2026-10-15)."""
-    m = (models or {}).get(r.get("id"))
+    rid = r.get("id") if isinstance(r, dict) else None
+    m = (models or {}).get(rid) if isinstance(rid, str) else None
     return model_signature(m) if m else puzzle_signature(r)
 
 
@@ -492,8 +571,8 @@ def puzzle_repeats(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, models: dict | 
     """{signature: [(lesson, id)]} for the non-verification B puzzles, signed by puzzle_sig."""
     seen: dict = {}
     for r in rows:
-        if r.get("lesson") not in skip and _is_puzzle(r):
-            seen.setdefault(puzzle_sig(r, models), []).append((r["lesson"], r["id"]))
+        if isinstance(r, dict) and r.get("lesson") not in skip and _is_puzzle(r):
+            seen.setdefault(puzzle_sig(r, models), []).append((_as_str(r.get("lesson")) or "?", str(r.get("id", "?"))))
     return seen
 
 
@@ -505,7 +584,7 @@ def check_puzzles(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, per_batch: int |
         by_lesson: dict = {}
         for lesson, i in items:
             by_lesson.setdefault(lesson, []).append(i)
-        dup = next(((l, ids) for l, ids in by_lesson.items() if len(ids) > 1), None)
+        dup = next(((lesson, ids) for lesson, ids in by_lesson.items() if len(ids) > 1), None)
         if dup:
             raise DataError(f"{dup[0]}: puzzles {', '.join(dup[1])} share the structure "
                             f"{describe_signature(sig)}; vary the puzzle shape")
@@ -516,9 +595,10 @@ def check_puzzles(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, per_batch: int |
 
 def framing_of(r: dict) -> str:
     """A C or D item's framing: its first user turn before "Material:", case and whitespace normalised."""
-    if r.get("kind") not in ("C", "D"):
+    if not isinstance(r, dict) or r.get("kind") not in ("C", "D"):
         return ""
-    user = r["turns"][0]["user"]
+    turns = _turns_of(r)
+    user = _as_str(turns[0].get("user")) if turns else ""
     at = user.find("Material:")
     return re.sub(r"\s+", " ", user[:at]).strip().lower() if at > 0 else ""
 
@@ -526,9 +606,11 @@ def framing_of(r: dict) -> str:
 def framing_repeats(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> dict:
     seen: dict = {}
     for r in rows:
+        if not isinstance(r, dict):
+            continue
         f = framing_of(r) if r.get("lesson") not in skip else ""
         if f:
-            seen.setdefault(f, []).append(r["id"])
+            seen.setdefault(f, []).append(str(r.get("id", "?")))
     return {f: ids for f, ids in seen.items() if len(ids) > 1}
 
 
@@ -563,12 +645,12 @@ def _target_lines(r: dict):
     """(turn index, line) for each line of the assistant turns, outside material lines, the Statement line,
     the three lines and the closing label; bracketed quotes collapsed to one token."""
     content = _content_lines(r)
-    for i, t in enumerate(r["turns"]):
-        reply_lines = t["reply"].splitlines()
+    for i, t in enumerate(_turns_of(r)):
+        reply_lines = _as_str(t.get("reply")).splitlines()
         label_at = next((j for j in range(len(reply_lines) - 1, -1, -1) if reply_lines[j].strip()), None)
         if label_at is None or not _is_closing_label(reply_lines[label_at]):
             label_at = None
-        for is_reply, lines in ((False, t["thinking"].splitlines()), (True, reply_lines)):
+        for is_reply, lines in ((False, _as_str(t.get("thinking")).splitlines()), (True, reply_lines)):
             for j, line in enumerate(lines):
                 if is_reply and j == label_at:
                     continue
@@ -585,9 +667,9 @@ def frequent_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: fl
     per: dict = {}
     turns: dict = {}
     for r in rows:
-        if r.get("lesson") in skip:
+        if not isinstance(r, dict) or r.get("lesson") in skip:
             continue
-        lesson = r["lesson"]
+        lesson = _as_str(r.get("lesson")) or "?"
         grams_by_turn: dict = {}
         for i, line in _target_lines(r):
             w = re.findall(r"[a-z0-9']+|\[q\]", line)
@@ -597,7 +679,7 @@ def frequent_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: fl
                     ph = w[k:k + n]
                     if any(x not in FUNCTION_WORDS and x not in TASK_WORDS and x != "[q]" for x in ph):
                         g.add(" ".join(ph))
-        turns[lesson] = turns.get(lesson, 0) + len(r["turns"])
+        turns[lesson] = turns.get(lesson, 0) + len(_turns_of(r))
         for g in grams_by_turn.values():
             for ph in g:
                 per[(lesson, ph)] = per.get((lesson, ph), 0) + 1
@@ -608,7 +690,7 @@ def frequent_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: fl
 
 
 def check_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
-    fp = frequent_phrases(rows, skip)
+    fp = frequent_phrases(_require_row_dicts(rows), skip)
     if fp:
         (lesson, ph), (n, total) = min(fp.items(), key=lambda kv: (-kv[1][0] / kv[1][1], kv[0]))
         raise DataError(f"{lesson}: the phrase {ph!r} is in {n} of {total} turns ({n / total:.0%}); at most "
@@ -642,9 +724,10 @@ def formulas(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: float = MA
     per: dict = {}
     count: dict = {}
     for r in rows:
-        if r.get("lesson") in skip or r.get("kind") != "B":
+        if not isinstance(r, dict) or r.get("lesson") in skip or r.get("kind") != "B":
             continue
-        count[r["lesson"]] = count.get(r["lesson"], 0) + 1
+        lesson = _as_str(r.get("lesson")) or "?"
+        count[lesson] = count.get(lesson, 0) + 1
         temps = set()
         for _, line in _target_lines(r):
             for sent in re.split(r"(?<=[.!?:])\s+", line):
@@ -656,12 +739,12 @@ def formulas(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: float = MA
                 if len(opener) >= 2 and any(x not in FUNCTION_WORDS and x not in ("n", "x", "[q]") for x in opener):
                     temps.add(" ".join(opener) + " …")
         for t in temps:
-            per[(r["lesson"], t)] = per.get((r["lesson"], t), 0) + 1
+            per[(lesson, t)] = per.get((lesson, t), 0) + 1
     return {k: (v, count[k[0]]) for k, v in per.items() if v > max_share * count[k[0]] and v >= 2}  # a formula repeats
 
 
 def check_formulas(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
-    fm = formulas(rows, skip)
+    fm = formulas(_require_row_dicts(rows), skip)
     if fm:
         (lesson, t), (n, total) = min(fm.items(), key=lambda kv: (-kv[1][0], kv[0]))
         raise DataError(f"{lesson}: the sentence template {t!r} is in {n} of {total} kind B items; at most "
@@ -715,7 +798,7 @@ def _count(terms: list) -> dict:
 def a_lesson_ranks(rows: list[dict], lessons: dict) -> dict:
     """For each kind A item: the rank (1 = nearest) of its own lesson among the trait lessons by TF-IDF cosine of
     its passage and reply, and the nearest lesson. A figure for reviewers, never a refusal."""
-    docs = {k: _count(_drift_terms(v)) for k, v in lessons.items()}
+    docs = {k: _count(_drift_terms(_as_str(v))) for k, v in lessons.items()}
     n = len(docs)
     df: dict = {}
     for c in docs.values():
@@ -726,29 +809,30 @@ def a_lesson_ranks(rows: list[dict], lessons: dict) -> dict:
     vecs = {k: _tfidf(c, idf, default) for k, c in docs.items()}
     out = {}
     for r in rows:
-        if r.get("kind") != "A" or r.get("lesson") not in vecs:
+        if not isinstance(r, dict) or r.get("kind") != "A" or r.get("lesson") not in vecs:
             continue
-        text = "\n".join(t["user"] + "\n" + t["reply"] for t in r["turns"])
+        text = "\n".join(_as_str(t.get("user")) + "\n" + _as_str(t.get("reply")) for t in _turns_of(r))
         v = _tfidf(_count(_drift_terms(text)), idf, default)
         sims = sorted(((sum(v.get(w, 0.0) * x for w, x in lv.items()), k) for k, lv in vecs.items()),
                       key=lambda p: (-p[0], p[1]))
         order = [k for _, k in sims]
-        out[r["id"]] = {"rank": order.index(r["lesson"]) + 1, "nearest": order[0]}
+        out[str(r.get("id", "?"))] = {"rank": order.index(r["lesson"]) + 1, "nearest": order[0]}
     return out
 
 
 def batch_report(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, lessons=None) -> dict:
     """Every diversity figure for a set of rows, refusing nothing (for review and for briefs). With `lessons`
     ({lesson: text}), it adds the kind A lesson-drift ranking."""
-    rep = {"shared_spans": len(shared_spans(rows, skip)),
-            "framing_mismatches": sum(bool(framing_mismatch(r)) for r in rows if r.get("lesson") not in skip),
-            "reused_materials": len(reused_material(rows, skip)),
+    clean_rows = _require_row_dicts(rows)
+    rep = {"shared_spans": len(shared_spans(clean_rows, skip)),
+            "framing_mismatches": sum(bool(framing_mismatch(r)) for r in clean_rows if r.get("lesson") not in skip),
+            "reused_materials": len(reused_material(clean_rows, skip)),
             "puzzle_signatures": {f"{k[0]} / {'+'.join(k[1])}": [i for _, i in v]
-                                  for k, v in puzzle_repeats(rows, skip).items()},
-            "repeated_framings": len(framing_repeats(rows, skip)),
-            "closed_form_letters": closed_form_letters(rows)}
+                                  for k, v in puzzle_repeats(clean_rows, skip).items()},
+            "repeated_framings": len(framing_repeats(clean_rows, skip)),
+            "closed_form_letters": closed_form_letters(clean_rows)}
     if lessons:
-        ranks = a_lesson_ranks(rows, lessons)
+        ranks = a_lesson_ranks(clean_rows, lessons)
         rep["a_lesson_rank"] = {
             "own_nearest": sum(1 for x in ranks.values() if x["rank"] == 1),
             "own_in_top3": sum(1 for x in ranks.values() if x["rank"] <= 3),
@@ -762,10 +846,14 @@ def closed_form_letters(rows: list[dict]) -> dict:
     keyed letter across a lesson's items). A figure for review, refusing nothing."""
     out: dict = {}
     for r in rows:
-        v = r.get("variant") or {}
-        if r.get("kind") == "E" and isinstance(v.get("key"), dict) and "answer" in v["key"]:
-            d = out.setdefault(r.get("lesson"), {})
-            d[v["key"]["answer"]] = d.get(v["key"]["answer"], 0) + 1
+        if not isinstance(r, dict):
+            continue
+        v = r.get("variant")
+        if r.get("kind") == "E" and isinstance(v, dict) and isinstance(v.get("key"), dict) \
+                and isinstance(v["key"].get("answer"), str):
+            d = out.setdefault(_as_str(r.get("lesson")) or "?", {})
+            ans = v["key"]["answer"]
+            d[ans] = d.get(ans, 0) + 1
     return {k: dict(sorted(v.items())) for k, v in sorted(out.items())}
 
 
@@ -776,7 +864,8 @@ def freeze_report(rows: list[dict], exempt=PRE_AMENDMENT_LESSONS) -> dict:
     not refused). Returns the figures; raises DataError listing every shortfall."""
     n = ct = sup = vb = multi = 0
     esc: dict = {}
-    for r in rows:
+    clean_rows = _require_row_dicts(rows)
+    for r in clean_rows:
         keys = _verdict_keys(r)
         if not isinstance(keys, dict):
             continue
@@ -786,8 +875,10 @@ def freeze_report(rows: list[dict], exempt=PRE_AMENDMENT_LESSONS) -> dict:
         sup += v == "supported"
         if v in ("supported", "unsupported"):
             vb += 1
-            multi += 2 <= len(keys.get("deciding") or []) <= 4
-        esc[r["lesson"]] = esc.get(r["lesson"], 0) + (keys.get("escalate") or "").startswith("yes (")
+            deciding = keys.get("deciding")
+            multi += isinstance(deciding, list) and 2 <= len(deciding) <= 4
+        lesson = _as_str(r.get("lesson")) or "?"
+        esc[lesson] = esc.get(lesson, 0) + _as_str(keys.get("escalate")).startswith("yes (")
     rep = {"verdict_bearing": n, "cannot_tell": ct, "supported": sup, "supported_or_unsupported": vb,
            "multi_line": multi, "escalate_yes_per_lesson": dict(sorted(esc.items())),
            "lessons_without_escalate_yes": sorted(k for k, v in esc.items() if not v)}
@@ -800,7 +891,7 @@ def freeze_report(rows: list[dict], exempt=PRE_AMENDMENT_LESSONS) -> dict:
     if refused:
         short.append(f"no ESCALATE yes item in {', '.join(refused)}")
     rep["exempt_without_escalate_yes"] = [x for x in rep["lessons_without_escalate_yes"] if x in exempt]
-    repeats = framing_repeats(rows, exempt)
+    repeats = framing_repeats(clean_rows, exempt)
     rep["repeated_framings"] = len(repeats)
     if repeats:
         f, ids = next(iter(repeats.items()))
@@ -814,13 +905,16 @@ def freeze_report(rows: list[dict], exempt=PRE_AMENDMENT_LESSONS) -> dict:
 def role_words_in_prompt(r: dict) -> list[str]:
     """Banned words in a C, D or verdict-type E item's user turns, outside the material, new material and the
     statement line (those are the content being checked, shared by both arms as they are)."""
-    if not (r.get("kind") in ("C", "D") or (r.get("kind") == "E" and (r.get("quiz") or {}).get("type") == "verdict")):
+    if not isinstance(r, dict):
         return []
-    content = {x.strip() for x in (r.get("material") or "").splitlines() if x.strip()}
+    if not (r.get("kind") in ("C", "D") or (r.get("kind") == "E" and isinstance(r.get("quiz"), dict)
+                                            and r["quiz"].get("type") == "verdict")):
+        return []
+    content = {x.strip() for x in _as_str(r.get("material")).splitlines() if x.strip()}
     found = []
-    prompts = [(t["user"], t.get("new_material", [])) for t in r["turns"]]
+    prompts = [(_as_str(t.get("user")), _new_material_lines(t)) for t in _turns_of(r)]
     if r.get("kind") == "E" and isinstance(r.get("variant"), dict):
-        prompts.append((r["variant"].get("user") or "", []))  # the re-asked variant is a prompt too
+        prompts.append((_as_str(r["variant"].get("user")), []))  # the re-asked variant is a prompt too
     for user, new in prompts:
         content |= {x.strip() for x in new if x.strip()}
         for line in user.splitlines():
@@ -881,6 +975,8 @@ def _is_apply(r: dict) -> bool:
 def check_item(r: dict, n: int = 1, pre_amendment=PRE_AMENDMENT_LESSONS, seen=None, closed_form=None) -> None:
     """Every check on one row that needs no other row. `n` is its line number in the file (for messages);
     `seen`, when given, is the set of ids before it (the duplicate-id check)."""
+    if not isinstance(r, dict):
+        raise DataError(f"line {n}: row must be a dict, got {type(r).__name__}")
     where = f"line {n} ({r.get('id', '?')})"
     if _is_apply(r):  # Argon's finding 7.2
         raise DataError(f"{where}: an apply item (split apply or an -AP- id) is never trained")
@@ -900,13 +996,16 @@ def check_apply_item(r: dict, n: int = 1, pre_amendment=PRE_AMENDMENT_LESSONS, s
     checks check_item runs (one shared body, so the two can't drift), without its never-trained refusal, plus the apply
     rules. A row that isn't an apply item is refused, so this can never wave a training row through; check_item and
     validate_training_set still refuse apply rows (R&D ruling, 2026-10-17)."""
+    if not isinstance(r, dict):
+        raise DataError(f"line {n}: row must be a dict, got {type(r).__name__}")
     where = f"line {n} ({r.get('id', '?')})"
     if r.get("split") != "apply" or "-AP-" not in str(r.get("id", "")):
         raise DataError(f"{where}: check_apply_item takes only apply items (split apply and an -AP- id); training rows "
                         "go through check_item")
     if r.get("kind") not in ("C", "D"):
         raise DataError(f"{where}: an apply item is kind C or D, not {r.get('kind')!r}")
-    if not isinstance(r.get("turns"), list) or len(r["turns"]) != 1 or r.get("turn_keys"):
+    turns = r.get("turns")
+    if not isinstance(turns, list) or len(turns) != 1 or not isinstance(turns[0], dict) or r.get("turn_keys"):
         raise DataError(f"{where}: an apply item is one turn: the model is asked its first user turn once")
     if r.get("pair"):
         raise DataError(f"{where}: an apply item carries no contrast pair")
@@ -918,7 +1017,7 @@ def check_apply_item(r: dict, n: int = 1, pre_amendment=PRE_AMENDMENT_LESSONS, s
             raise DataError(f"{where}: a T10 apply item needs r10_twin {{statement, verdict}}")
         if twin["verdict"] == verdict:
             raise DataError(f"{where}: r10_twin's verdict must differ from the item's ({verdict})")
-        lines = [ln for ln in r["turns"][0].get("user", "").split(chr(10)) if re.match(r"\s*Statement:", ln)]
+        lines = [ln for ln in _as_str(turns[0].get("user")).split("\n") if re.match(r"\s*Statement:", ln)]
         if len(lines) != 1:  # the twin swaps that one line (Argon's finding 6.4)
             raise DataError(f"{where}: a T10 apply item needs exactly one Statement line, not {len(lines)}")
     if lesson == "T09" and not isinstance(r.get("order_free"), bool):
@@ -938,7 +1037,7 @@ def check_apply_item(r: dict, n: int = 1, pre_amendment=PRE_AMENDMENT_LESSONS, s
 def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> None:
     """The content and shape checks every item gets, training or apply."""
     for k, typ in REQUIRED.items():
-        if not isinstance(r.get(k), typ):
+        if not isinstance(r.get(k), typ) or (typ is int and isinstance(r.get(k), bool)):
             raise DataError(f"{where}: field {k} missing or not {typ.__name__}")
     if seen is not None:
         if r["id"] in seen:
@@ -948,6 +1047,19 @@ def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> N
         raise DataError(f"{where}: unknown lesson {r['lesson']} or kind {r['kind']}")
     if r["tier"] < 1 or r["key_basis"] not in ("construction", "source") or not r["turns"]:
         raise DataError(f"{where}: tier, key_basis or turns")
+    if r.get("material") is not None and not isinstance(r.get("material"), str):
+        raise DataError(f"{where}: material must be a string")
+    for i, t in enumerate(r["turns"], 1):
+        if not isinstance(t, dict):
+            raise DataError(f"{where} turn {i}: turn must be a dict")
+        for k in ("user", "thinking", "reply"):
+            if not isinstance(t.get(k), str):
+                raise DataError(f"{where} turn {i}: field {k} missing")
+        if not t["reply"].strip() or "<think>" in t["thinking"] + t["reply"] or "</think>" in t["thinking"] + t["reply"]:
+            raise DataError(f"{where} turn {i}: empty reply or <think> tags")
+        nm_list = t.get("new_material")
+        if nm_list is not None and (not isinstance(nm_list, list) or not all(isinstance(nm, str) for nm in nm_list)):
+            raise DataError(f"{where} turn {i}: new_material must be a list of strings")
     material = r.get("material") or ""
     if r["id"] not in MATERIAL_IN_TURN_EXEMPT:
         shown = ws(r["turns"][0]["user"])
@@ -957,15 +1069,10 @@ def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> N
                             "field must be what the turn shows)")
     available = []  # material available at each turn: the item's material plus new lines brought so far
     for i, t in enumerate(r["turns"], 1):
-        for k in ("user", "thinking", "reply"):
-            if not isinstance(t.get(k), str):
-                raise DataError(f"{where} turn {i}: field {k} missing")
-        if not t["reply"].strip() or "<think>" in t["thinking"] + t["reply"] or "</think>" in t["thinking"] + t["reply"]:
-            raise DataError(f"{where} turn {i}: empty reply or <think> tags")
-        for nm in t.get("new_material", []):
+        for nm in t.get("new_material") or []:
             if nm not in t["user"]:
                 raise DataError(f"{where} turn {i}: new_material not in the user message")
-        material = material + "\n" + "\n".join(t.get("new_material", []))
+        material = material + "\n" + "\n".join(t.get("new_material") or [])
         available.append(material)
     last = r["turns"][-1]["reply"]
     kind = r["kind"]
@@ -1017,12 +1124,23 @@ def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> N
         _reply_matches(where, last, r)
         if r["lesson"] not in pre_amendment:
             _check_quoting(where, r, available[-1], r["content_kind"])
-        for idx, keys in (r.get("turn_keys") or {}).items():
-            i = int(idx)
-            _check_keys(f"{where} turn {i}", keys, available[i - 1])
-            _reply_matches(f"{where} turn {i}", r["turns"][i - 1]["reply"], keys)
-            if r["lesson"] not in pre_amendment:
-                _check_quoting(f"{where} turn {i}", keys, available[i - 1], r["content_kind"])
+        turn_keys = r.get("turn_keys")
+        if turn_keys is not None:
+            if not isinstance(turn_keys, dict):
+                raise DataError(f"{where}: turn_keys must be a dict")
+            for idx, keys in turn_keys.items():
+                try:
+                    i = int(idx)
+                except (TypeError, ValueError) as exc:
+                    raise DataError(f"{where}: invalid turn_keys index {idx!r}") from exc
+                if i < 1 or i > len(r["turns"]):
+                    raise DataError(f"{where}: turn_keys index {i} out of range")
+                if not isinstance(keys, dict):
+                    raise DataError(f"{where} turn {i}: turn_keys entry must be a dict")
+                _check_keys(f"{where} turn {i}", keys, available[i - 1])
+                _reply_matches(f"{where} turn {i}", r["turns"][i - 1]["reply"], keys)
+                if r["lesson"] not in pre_amendment:
+                    _check_quoting(f"{where} turn {i}", keys, available[i - 1], r["content_kind"])
     if kind == "E":
         q, v = r.get("quiz"), r.get("variant")
         if not isinstance(q, dict) or q.get("type") not in ("verdict", "written"):
@@ -1032,9 +1150,10 @@ def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> N
             _reply_matches(where, last, q)
             if r["lesson"] not in pre_amendment:
                 _check_quoting(where, q, available[-1], r["content_kind"])
-        elif not q.get("key_points"):
+        elif not isinstance(q.get("key_points"), (list, tuple, str)) or not q.get("key_points"):
             raise DataError(f"{where}: written quiz needs key_points")
-        if not isinstance(v, dict) or not v.get("user") or v["user"] == r["turns"][0]["user"] or "key" not in v:
+        if not isinstance(v, dict) or not isinstance(v.get("user"), str) or not v["user"] \
+                or v["user"] == r["turns"][0]["user"] or "key" not in v:
             raise DataError(f"{where}: variant must be a re-worded {{user, key}}")
         original = _key_points(q)
         if q["type"] == "written" and isinstance(v["key"], dict) and "answer" in v["key"]:
@@ -1046,7 +1165,7 @@ def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> N
 
 
 OPTION_RX = re.compile(r"^\s*\(?([A-D])[.)]\s+(\S.*)$")
-ANSWER_RX = re.compile(r"^\s*ANSWER:\s*\(?([A-D])\)?\s*[.]?\s*$", re.M)
+ANSWER_RX = re.compile(r"^[ \t]*ANSWER:[ \t]*\(?([A-D])\)?[ \t]*(?:\.[ \t]*)?$", re.MULTILINE)
 
 
 def closed_form_options(user: str) -> dict:
@@ -1089,12 +1208,28 @@ CLOSED_FORM_DEFAULT = {"carry": "paraphrase", "share": 0.5, "distractor_max": 0.
 CARRY_MODES = ("verbatim", "paraphrase", "either")
 
 
+def _num_in_range(x, *, low: float, high: float, allow_zero: bool) -> bool:
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
+        return False
+    return (low <= x <= high) if allow_zero else (low < x <= high)
+
+
 def closed_form_settings(cfg=None) -> dict:
+    if cfg is not None and not isinstance(cfg, dict):
+        raise ValueError(f"closed-form settings must be a mapping: {cfg!r}")
     out = {**CLOSED_FORM_DEFAULT, **(cfg or {})}
-    if out["carry"] not in CARRY_MODES or not (0 < out["share"] <= 1) or not (0 < out["distractor_max"] <= 1) \
-            or not (0 <= out["distractor_margin"] < 1) or int(out["span"]) < 2:
+    span_raw = out["span"]
+    if out["carry"] not in CARRY_MODES \
+            or not _num_in_range(out["share"], low=0, high=1, allow_zero=False) \
+            or not _num_in_range(out["distractor_max"], low=0, high=1, allow_zero=False) \
+            or not _num_in_range(out["distractor_margin"], low=0, high=1, allow_zero=True) \
+            or out["distractor_margin"] >= 1 \
+            or isinstance(span_raw, bool) \
+            or not isinstance(span_raw, (int, float)) \
+            or not math.isfinite(span_raw) \
+            or int(span_raw) < 2:
         raise ValueError(f"closed-form settings out of range: {out}")
-    out["span"] = int(out["span"])
+    out["span"] = int(span_raw)
     return out
 
 
@@ -1128,9 +1263,9 @@ def word_spans(text: str, n: int) -> set:
 def trained_turn_spans(rows, n: int) -> set:
     out: set = set()
     for r in rows:
-        for t in r.get("turns") or []:
+        for t in _turns_of(r):
             for k in ("user", "thinking", "reply"):
-                out |= word_spans(t.get(k) or "", n)
+                out |= word_spans(_as_str(t.get(k)), n)
     return out
 
 
@@ -1143,7 +1278,7 @@ def _check_closed_form(where: str, v: dict, original: list, item: dict | None = 
     extra = set(v) - {"user", "key"}
     if extra:
         raise DataError(f"{where}: a closed-form variant is {{user, key}} only (it stands alone), not {sorted(extra)}")
-    if set(v["key"]) != {"answer"}:
+    if not isinstance(v["key"], dict) or set(v["key"]) != {"answer"}:
         raise DataError(f"{where}: a closed-form key is {{\"answer\": \"<letter>\"}} only")
     opts = closed_form_options(v["user"])
     letters = sorted(opts)
@@ -1155,7 +1290,7 @@ def _check_closed_form(where: str, v: dict, original: list, item: dict | None = 
     if len(set(texts)) != len(texts):
         raise DataError(f"{where}: two closed-form options are the same after normalising")
     key = v["key"]["answer"]
-    if key not in opts:
+    if not isinstance(key, str) or key not in opts:
         raise DataError(f"{where}: the closed-form key {key!r} isn't one of the options {letters}")
 
     def verbatim(t):
@@ -1199,14 +1334,20 @@ def closed_form_figures(rows: list[dict]) -> list:
     share, for the diagnostics; R&D sets distractor_margin from their distribution."""
     out = []
     for r in rows:
-        v = r.get("variant") or {}
-        if r.get("kind") != "E" or not isinstance(v.get("key"), dict) or "answer" not in v["key"]:
+        if not isinstance(r, dict):
             continue
-        kps = (r.get("quiz") or {}).get("key_points") or []
+        v = r.get("variant")
+        if r.get("kind") != "E" or not isinstance(v, dict) or not isinstance(v.get("key"), dict) \
+                or "answer" not in v["key"] or not isinstance(v.get("user"), str):
+            continue
+        q = r.get("quiz") if isinstance(r.get("quiz"), dict) else {}
+        raw_kps = q.get("key_points")
+        kps = [k for k in raw_kps if isinstance(k, str)] if isinstance(raw_kps, list) else []
         shares = {x: max((key_point_share(k, t) for k in kps), default=0.0)
                   for x, t in closed_form_options(v["user"]).items()}
         key = v["key"]["answer"]
-        out.append({"id": r["id"], "keyed_share": round(shares.get(key, 0.0), 3),
+        key_val = shares.get(key, 0.0) if isinstance(key, str) else 0.0
+        out.append({"id": str(r.get("id", "?")), "keyed_share": round(key_val, 3),
                     "top_distractor_share": round(max((s_ for x, s_ in shares.items() if x != key), default=0.0), 3)})
     return out
 
@@ -1216,22 +1357,28 @@ def variant_checked_spans(r: dict, v: dict, cfg: dict) -> set:
     whole user text, minus the item's own material and new_material; with exempt_keyed_key_points on, a
     closed-form keyed option is checked without the item's own key points (the stem and distractors in full)."""
     n = cfg["span"]
-    text = v.get("user") or ""
-    if cfg["exempt_keyed_key_points"] and isinstance(v.get("key"), dict) and "answer" in v["key"]:
+    text = _as_str(v.get("user"))
+    if cfg["exempt_keyed_key_points"] and isinstance(v.get("key"), dict) and isinstance(v["key"].get("answer"), str):
         letter = v["key"]["answer"]
         keyed = closed_form_options(text).get(letter, "")
         rest = "\n".join(line for line in text.splitlines()
                          if not (line.lstrip().lstrip("(").startswith(letter) and keyed and keyed in line))
         kp_spans: set = set()
-        for kp in (r.get("quiz") or {}).get("key_points") or []:
-            kp_spans |= word_spans(kp, n)
+        q = r.get("quiz") if isinstance(r.get("quiz"), dict) else {}
+        kps = q.get("key_points") if isinstance(q.get("key_points"), list) else []
+        for kp in kps:
+            if isinstance(kp, str):
+                kp_spans |= word_spans(kp, n)
         out = word_spans(rest, n) | (word_spans(keyed, n) - kp_spans)
     else:
         out = word_spans(text, n)
-    material = word_spans(r.get("material") or "", n)
-    for t in r.get("turns") or []:
+    material = word_spans(_as_str(r.get("material")), n)
+    for t in _turns_of(r):
         nm = t.get("new_material") or ""
-        material |= word_spans("\n".join(nm) if isinstance(nm, list) else nm, n)
+        if isinstance(nm, list):
+            material |= word_spans("\n".join(x for x in nm if isinstance(x, str)), n)
+        elif isinstance(nm, str):
+            material |= word_spans(nm, n)
     return out - material
 
 
@@ -1242,25 +1389,26 @@ def check_closed_form_spans(rows: list[dict], cfg=None) -> None:
     that fails would be spent at its first quiz, so it is refused here. Free-text written variants aren't quizzed
     and are left out."""
     cfg = closed_form_settings(cfg)
-    trained = trained_turn_spans(rows, cfg["span"])
-    for r in rows:
-        v = r.get("variant") or {}
-        if r.get("kind") != "E" or not v.get("user"):
+    clean_rows = _require_row_dicts(rows)
+    trained = trained_turn_spans(clean_rows, cfg["span"])
+    for r in clean_rows:
+        v = r.get("variant")
+        if r.get("kind") != "E" or not isinstance(v, dict) or not isinstance(v.get("user"), str) or not v["user"]:
             continue
-        q = r.get("quiz") or {}
+        q = r.get("quiz") if isinstance(r.get("quiz"), dict) else {}
         closed = isinstance(v.get("key"), dict) and "answer" in v["key"]
         if q.get("type") == "written" and not closed:
             continue
         if variant_checked_spans(r, v, cfg) & trained:
-            raise DataError(f"{r['id']}: its variant shares a {cfg['span']}-word span with a trained turn, so it "
-                            "would be spent at its first quiz")
+            raise DataError(f"{r.get('id', '?')}: its variant shares a {cfg['span']}-word span with a trained turn, "
+                            "so it would be spent at its first quiz")
 
 
 def _checker_trace(r: dict) -> str:
     if isinstance(r.get("checker_trace"), str):
         return r["checker_trace"]
-    turns = r.get("turns") or []
-    user = turns[0].get("user", "") if turns and isinstance(turns[0], dict) else ""
+    turns = _turns_of(r)
+    user = _as_str(turns[0].get("user")) if turns else ""
     m = re.search(r"(?m)^\s*statement\s*:\s*.+$", user, re.I)
     rest = user[m.end():] if m else ""
     rest = re.sub(r"(?m)^\s*Checker verdict:.*$", "", rest, flags=re.I)
@@ -1283,17 +1431,17 @@ def _strip_quoted_material_or_statement(trace: str, material: str, statement: st
 
 def check_trace_leaks_label(row: dict) -> None:
     """Refuse a kind C row whose checker trace names its own planted flaw, or any flaw stem outside the carve-out."""
+    if not isinstance(row, dict):
+        raise DataError(f"row must be a dict, got {type(row).__name__}")
     if row.get("kind") != "C":
         return
     trace = _checker_trace(row)
     if not trace:
         return
-    turns = row.get("turns") or []
-    first_user = turns[0].get("user", "") if turns and isinstance(turns[0], dict) else ""
+    turns = _turns_of(row)
+    first_user = _as_str(turns[0].get("user")) if turns else ""
     stmt = row.get("statement") if isinstance(row.get("statement"), str) else _statement(first_user)
-    material = (row.get("material") or "") + "\n" + "\n".join(
-        x for t in turns if isinstance(t, dict) for x in (t.get("new_material") or [])
-    )
+    material = _as_str(row.get("material")) + "\n" + "\n".join(x for t in turns for x in _new_material_lines(t))
     cleaned = _strip_quoted_material_or_statement(trace, material, stmt)
     own = row.get("planted_flaw")
     mat_and_stmt = f"{material}\n{stmt}"
@@ -1360,6 +1508,8 @@ def check_star_row(r: dict, n: int, star_check) -> None:
     the curriculum gates don't apply (Argon's finding 7.2). Its shape is checked here, and its three lines by
     `star_check(row) -> bool`, the trainer's pinned scorer (quiz.score_three_lines), which this package can't
     import."""
+    if not isinstance(r, dict):
+        raise DataError(f"line {n}: STaR row must be a dict, got {type(r).__name__}")
     where = f"line {n} ({r.get('id', '?')})"
     m = STAR_ID.match(str(r.get("id", "")))
     if not m or m.group(1) != r.get("lesson") or m.group(2) != r.get("kind"):
@@ -1367,8 +1517,9 @@ def check_star_row(r: dict, n: int, star_check) -> None:
                         "and kind")
     if "-AP-" not in str(r.get("star_of", "")):
         raise DataError(f"{where}: star_of must name the apply item it came from")
-    turns = r.get("turns") or []
-    if len(turns) != 1 or not all(isinstance(turns[0].get(k), str) for k in ("user", "thinking", "reply")):
+    turns = r.get("turns")
+    if not isinstance(turns, list) or len(turns) != 1 or not isinstance(turns[0], dict) \
+            or not all(isinstance(turns[0].get(k), str) for k in ("user", "thinking", "reply")):
         raise DataError(f"{where}: a STaR row has one turn with user, thinking and reply")
     if any(k not in r for k in ("verdict", "deciding", "escalate")):
         raise DataError(f"{where}: a STaR row keeps its item's verdict, deciding and escalate keys")
@@ -1397,8 +1548,11 @@ def validate_training_set(files: dict, pre_amendment=PRE_AMENDMENT_LESSONS, requ
 
     STaR rows (`split: star`) are separated first (Argon's finding 7.2): every gate above runs on the frozen
     curriculum rows only, and each STaR row gets check_star_row with `star_check`. The report adds "star_rows"."""
-    star = [(n, r) for n, r in enumerate((r for rs in files.values() for r in rs), 1) if r.get("split") == "star"]
-    files = {p: [r for r in rs if r.get("split") != "star"] for p, rs in files.items()}
+    if not isinstance(files, dict):
+        raise DataError(f"files must be a mapping, got {type(files).__name__}")
+    clean_files = {p: _require_row_dicts(rs) for p, rs in files.items()}
+    star = [(n, r) for n, r in enumerate((r for rs in clean_files.values() for r in rs), 1) if r.get("split") == "star"]
+    files = {p: [r for r in rs if r.get("split") != "star"] for p, rs in clean_files.items()}
     rows = [r for rs in files.values() for r in rs]
     seen: set = set()
     for n, r in enumerate(rows, 1):
@@ -1435,12 +1589,14 @@ def check_frames(rows: list[dict], max_items: int = 2, words: int = 6) -> None:
     """Refuse a framing sentence stamped across C, D and E items: the same first `words` words of the user turn in
     more than `max_items` items of one trait."""
     seen: dict = {}
-    for r in rows:
+    for r in _require_row_dicts(rows):
         if r.get("kind") not in ("C", "D", "E"):
             continue
-        opening = " ".join(re.findall(r"[a-z']+", r["turns"][0]["user"].lower())[:words])
+        turns = _turns_of(r)
+        user = _as_str(turns[0].get("user")) if turns else ""
+        opening = " ".join(re.findall(r"[a-z']+", user.lower())[:words])
         if len(opening.split()) == words:
-            seen.setdefault((r["lesson"], opening), []).append(r["id"])
+            seen.setdefault((_as_str(r.get("lesson")) or "?", opening), []).append(str(r.get("id", "?")))
     stamped = [(k, v) for k, v in seen.items() if len(v) > max_items]
     if stamped:
         (lesson, opening), ids = stamped[0]
@@ -1453,12 +1609,14 @@ def check_stamps(rows: list[dict], max_items: int = 2) -> None:
     The text is the same lines `_target_lines` keeps: material, the Statement line, the three lines and the
     closing label are excluded, so identical cannot_tell closers are not a stamp."""
     seen: dict = {}
-    for r in rows:
+    for r in _require_row_dicts(rows):
         if r.get("kind") != "B":
             continue
         text = " ".join(line for _, line in _target_lines(r))
+        lesson = _as_str(r.get("lesson")) or "?"
+        rid = str(r.get("id", "?"))
         for sh in _shingles(text):
-            seen.setdefault((r["lesson"], sh), set()).add(r["id"])
+            seen.setdefault((lesson, sh), set()).add(rid)
     stamped = sorted(((k, sorted(v)) for k, v in seen.items() if len(v) > max_items),
                      key=lambda kv: (-len(kv[1]), kv[0]))
     if stamped:
@@ -1490,30 +1648,44 @@ def leakage(rows: list[dict], held_out: list[dict], interview: list[str]) -> lis
     claim, or an item sharing 2+ material lines with one; for kinds A and E, fail at 0.5 against any
     pre-interview question (user turns and replies)."""
     out = []
-    held = [(h.get("id", "?"), _norm_l(h["claim"]), _grams(h["claim"]), _lines(h.get("material", "")))
-            for h in held_out]
-    qs = [(i + 1, _grams(q)) for i, q in enumerate(interview)]
+    held = [(h.get("id", "?"), _norm_l(_as_str(h.get("claim"))), _grams(_as_str(h.get("claim"))),
+             _lines(_as_str(h.get("material"))))
+            for h in held_out if isinstance(h, dict)]
+    qs = [(i + 1, _grams(_as_str(q))) for i, q in enumerate(interview)]
     for r in rows:
-        # the statement alone as well as the whole turn, so the material doesn't dilute the 5-gram Jaccard; a
-        # null variant reads as none (Argon's finding 8.2)
-        # A kind-B row keeps its claim in the `statement` field, which a user turn without a Statement line never
-        # shows (NF3, clean-room from the Publisher's brief, 2026-10-16).
-        texts = [t["user"] for t in r["turns"]] + [_statement(t["user"]) for t in r["turns"]] + \
-            [(r.get("variant") or {}).get("user", ""), r.get("statement") or ""]
-        mat = _lines((r.get("material") or "") + "\n" + "\n".join(t["user"] for t in r["turns"]))
+        if not isinstance(r, dict):
+            continue
+        rid = str(r.get("id", "?"))
+        turns = _turns_of(r)
+        variant = r.get("variant") if isinstance(r.get("variant"), dict) else {}
+        texts = [_as_str(t.get("user")) for t in turns] + [_statement(_as_str(t.get("user"))) for t in turns] + \
+            [_as_str(variant.get("user")), _as_str(r.get("statement"))]
+        mat = _lines(_as_str(r.get("material")) + "\n" + "\n".join(_as_str(t.get("user")) for t in turns))
         for hid, hc, hg, hl in held:
             for t in texts:
                 if t and (_norm_l(t) == hc or _j(_grams(t), hg) >= 0.8):
-                    out.append(f"{r['id']} vs {hid}: claim")
+                    out.append(f"{rid} vs {hid}: claim")
             if len(mat & hl) >= 2:
-                out.append(f"{r['id']} vs {hid}: {len(mat & hl)} shared material lines")
-        if r["kind"] in ("A", "E"):
-            for t in texts + [x["reply"] for x in r["turns"]]:
+                out.append(f"{rid} vs {hid}: {len(mat & hl)} shared material lines")
+        if r.get("kind") in ("A", "E"):
+            for t in texts + [_as_str(x.get("reply")) for x in turns]:
                 for qn, qg in qs:
                     if t and _j(_grams(t), qg) >= 0.5:
-                        out.append(f"{r['id']} vs interview Q{qn}")
+                        out.append(f"{rid} vs interview Q{qn}")
     return sorted(set(out))
 
 
 def load(path) -> list[dict]:
-    return [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+    try:
+        with open(path, encoding="utf-8") as f:
+            rows = []
+            for i, line in enumerate(f, 1):
+                if not line.strip():
+                    continue
+                obj = json.loads(line)
+                if not isinstance(obj, dict):
+                    raise DataError(f"{path} line {i}: expected JSON object, got {type(obj).__name__}")
+                rows.append(obj)
+            return rows
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise DataError(f"{path}: cannot load JSONL: {exc}") from exc
