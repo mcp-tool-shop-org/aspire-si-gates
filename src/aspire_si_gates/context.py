@@ -27,12 +27,14 @@ def _reason(code: str, x="") -> tuple:
 
 
 def _opening(r: dict) -> str:
-    words = G.re.findall(r"[a-z']+", r["turns"][0]["user"].lower())[:6]
+    turns = G._turns_of(r)
+    user = G._as_str(turns[0].get("user")) if turns else ""
+    words = G.re.findall(r"[a-z']+", user.lower())[:6]
     return " ".join(words) if len(words) == 6 else ""
 
 
 def _b_shingles(r: dict) -> set:
-    return G._shingles(" ".join(t["thinking"] + " " + t["reply"] for t in r["turns"]))
+    return G._shingles(" ".join(G._as_str(t.get("thinking")) + " " + G._as_str(t.get("reply")) for t in G._turns_of(r)))
 
 
 def check_against(r: dict, accepted: list[dict], pre_amendment=PRE_AMENDMENT_LESSONS,
@@ -41,13 +43,16 @@ def check_against(r: dict, accepted: list[dict], pre_amendment=PRE_AMENDMENT_LES
     in a fixed order; [] when it may be accepted. Run check_item on the row as well. `models` is the {id: model}
     map of sidecar models (the new row's and the accepted rows'): puzzles are signed by gates.puzzle_sig, as the
     batch gate signs them."""
+    if not isinstance(r, dict):
+        raise G.DataError(f"row must be a dict, got {type(r).__name__}")
+    accepted_rows = [a for a in accepted if isinstance(a, dict)]
     out = []
-    if r.get("id") in {a.get("id") for a in accepted}:
+    if r.get("id") in {a.get("id") for a in accepted_rows}:
         out.append(_reason("DUPLICATE_ID", r.get("id")))
     lesson = r.get("lesson")
     if lesson in pre_amendment:
         return out
-    same = [a for a in accepted if a.get("lesson") == lesson]
+    same = [a for a in accepted_rows if a.get("lesson") == lesson]
     # 8-word spans: at most 2 items of a lesson
     counts: dict = {}
     for a in same:
@@ -58,12 +63,12 @@ def check_against(r: dict, accepted: list[dict], pre_amendment=PRE_AMENDMENT_LES
         out.append(_reason("SPAN_REUSED", hit[0]))
     # framing: unique across every accepted row
     f = G.framing_of(r)
-    if f and any(G.framing_of(a) == f for a in accepted if a.get("lesson") not in pre_amendment):
+    if f and any(G.framing_of(a) == f for a in accepted_rows if a.get("lesson") not in pre_amendment):
         out.append(_reason("FRAMING_REUSED", f))
     # material: once, or twice as a contrast pair
-    m = G.ws(r.get("material") or "").lower()
+    m = G.ws(G._as_str(r.get("material"))).lower()
     if m:
-        users = [a for a in same if G.ws(a.get("material") or "").lower() == m]
+        users = [a for a in same if G.ws(G._as_str(a.get("material"))).lower() == m]
         if len(users) >= 2 or (users and (r.get("pair") is None or users[0].get("pair") != r.get("pair"))):
             out.append(_reason("MATERIAL_REUSED"))
     # puzzle structure: once per lesson, twice per batch
@@ -71,7 +76,7 @@ def check_against(r: dict, accepted: list[dict], pre_amendment=PRE_AMENDMENT_LES
         sig = G.puzzle_sig(r, models)
         if any(G._is_puzzle(a) and G.puzzle_sig(a, models) == sig for a in same):
             out.append(_reason("PUZZLE_SHAPE_REUSED", G.describe_signature(sig)))
-        elif sum(1 for a in accepted if a.get("lesson") not in pre_amendment and G._is_puzzle(a)
+        elif sum(1 for a in accepted_rows if a.get("lesson") not in pre_amendment and G._is_puzzle(a)
                  and G.puzzle_sig(a, models) == sig) >= 2:
             out.append(_reason("PUZZLE_SHAPE_BATCH", G.describe_signature(sig)))
     # the 6-word opening of a C, D or E user turn: at most 2 items of a lesson
@@ -103,14 +108,17 @@ def check_not_from_traces(r: dict, traces, accepted=()) -> list[tuple]:
     student reproduces the dataset's own wording, and reuse of that is SPAN_REUSED's job, not this gate's. Spans of
     the row's own material lines don't count either (a trace quotes the material it was given). Every lesson is
     checked."""
+    if not isinstance(r, dict):
+        raise G.DataError(f"row must be a dict, got {type(r).__name__}")
     mine = G._spans(r)
     if not mine:
         return []
-    learned = set().union(*(G._spans(a) for a in accepted)) if accepted else set()
+    accepted_rows = [a for a in accepted if isinstance(a, dict)]
+    learned = set().union(*(G._spans(a) for a in accepted_rows)) if accepted_rows else set()
     own = set().union(*(G.line_spans(x) for x in G._content_lines(r).splitlines() or [""]))
     hit = set()
     for t in traces:
-        for line in (t or "").splitlines():
+        for line in G._as_str(t).splitlines():
             hit |= G.line_spans(line) & mine
     hit -= learned | own
     return [_reason("TRACE_REUSED", min(hit))] if hit else []
