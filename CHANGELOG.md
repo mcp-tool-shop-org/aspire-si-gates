@@ -2,6 +2,11 @@
 
 All notable changes to this project are recorded here, in the Keep a Changelog format.
 
+## [1.8.3] - 2026-12-09
+
+- Set `GH_REPO: ${{ github.repository }}` on the `release` job's `gh release` steps in `.github/workflows/release.yml` so draft creation, asset upload, and publishing succeed without a `.git` checkout.
+- Bumped `GATES_VERSION` and package metadata to `1.8.3`.
+
 ## [1.8.2] - 2026-12-09
 
 - Excluded `dist/SHA256SUMS.txt` before `pypa/gh-action-pypi-publish` in `.github/workflows/release.yml` so PyPI upload receives only the wheel and sdist while GitHub Release provenance and asset upload keep `SHA256SUMS.txt`.
