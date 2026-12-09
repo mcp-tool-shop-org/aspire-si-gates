@@ -2,6 +2,13 @@
 
 All notable changes to this project are recorded here, in the Keep a Changelog format.
 
+## [1.8.1] - 2026-12-08
+
+- Hardened CI, release, Pages, and OpenSSF Scorecard workflows with empty top-level `permissions: {}`, `persist-credentials: false` on checkouts, 40-character commit-SHA action pins, Dependabot configuration, SLSA build provenance attestation, and draft-first immutable GitHub Releases.
+- Added Atheris fuzzing harness (`fuzz/fuzz_gates.py`), workflow and fuzz harness regression tests (`tests/test_workflows.py`, `tests/test_fuzz_harnesses.py`), and ReDoS/validation hardening in `gates.py` and `context.py`.
+- Added `uv.lock` for frozen dependency installs and OSV `pip-audit` checks, plus `CONTRIBUTING.md`, expanded `SECURITY.md`, updated `atlas/` maps, and added the OpenSSF Best Practices passing badge.
+- Bumped `GATES_VERSION` and package metadata to `1.8.1`.
+
 ## [1.8.0] - 2026-12-06
 
 - Migrated the standalone gate tests to a strictly synthetic toy corpus (generic `SYN-*` / `SYN-AP-*` ids and
