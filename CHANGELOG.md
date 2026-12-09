@@ -2,6 +2,11 @@
 
 All notable changes to this project are recorded here, in the Keep a Changelog format.
 
+## [1.8.2] - 2026-12-09
+
+- Excluded `dist/SHA256SUMS.txt` before `pypa/gh-action-pypi-publish` in `.github/workflows/release.yml` so PyPI upload receives only the wheel and sdist while GitHub Release provenance and asset upload keep `SHA256SUMS.txt`.
+- Bumped `GATES_VERSION` and package metadata to `1.8.2`.
+
 ## [1.8.1] - 2026-12-08
 
 - Hardened CI, release, Pages, and OpenSSF Scorecard workflows with empty top-level `permissions: {}`, `persist-credentials: false` on checkouts, 40-character commit-SHA action pins, Dependabot configuration, SLSA build provenance attestation, and draft-first immutable GitHub Releases.

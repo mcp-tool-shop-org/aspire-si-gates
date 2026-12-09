@@ -16,7 +16,7 @@ from .gates import (DataError, FLAW_STEMS, TRACE_LEAK_RE, batch_report, check_ap
                     key_point_share, closed_form_figures, load_models,
                     model_signature, puzzle_sig, row_sha256)
 
-GATES_VERSION = "1.8.1"
+GATES_VERSION = "1.8.2"
 
 
 def gates_identity() -> dict:
