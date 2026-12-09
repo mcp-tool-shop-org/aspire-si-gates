@@ -26,6 +26,7 @@ def test_release_workflow_uses_draft_first_immutable_release_on_tag():
     assert "tags: [\"v*\"]" in text or "tags: ['v*']" in text
     assert "--draft" in text and "--verify-tag" in text and "--draft=false" in text
     assert "actions/attest-build-provenance@" in text
+    assert "GH_REPO:" in text and "rm -f dist/SHA256SUMS.txt" in text
 
 
 def test_every_action_is_pinned_by_commit_sha_with_a_version_comment():

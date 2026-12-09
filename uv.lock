@@ -12,7 +12,7 @@ supported-markers = [
 
 [[package]]
 name = "aspire-si-gates"
-version = "1.8.2"
+version = "1.8.3"
 source = { editable = "." }
 
 [package.dev-dependencies]
