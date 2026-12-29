@@ -44,6 +44,14 @@ def check(variant, cfg=None):
     G.check_item(written_e(variant), closed_form=cfg)
 
 
+@pytest.mark.parametrize("key", ["", " ** ", [], {"key_points": ["__"]}])
+def test_empty_normalized_answers_are_rejected(key):
+    with pytest.raises(G.DataError, match="shares no key point"):
+        check({"user": "Which step comes first?", "key": key})
+    with pytest.raises(G.DataError, match="empty closed-form option"):
+        check({**GOOD, "user": GOOD["user"].replace("Read the page before using the approvals.", "**")}, VERBATIM)
+
+
 # ---------------------------------------------------------------- the shape (any carry)
 
 def test_a_good_closed_form_variant_passes_verbatim():

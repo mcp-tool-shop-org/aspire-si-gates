@@ -10,6 +10,31 @@ from aspire_si_gates import gates
 import synthetic as S
 
 
+def test_append_only_index_and_trace_exemptions():
+    sentence = "A small blue bird was sitting on the fence"
+    row = S.c_item(trace=sentence)
+    index = G.AcceptedIndex(traces=[sentence])
+    assert index.check_traces(row) == G.check_not_from_traces(row, [sentence])
+    assert index.check_traces(row)[0][0] == "TRACE_REUSED"
+    index.add(row)
+    assert not index.check_traces(row)
+    index.add(dict(row, id="second"))
+    assert "SPAN_REUSED" in dict(index.check(row))
+    assert "MATERIAL_REUSED" in dict(index.check(row))
+
+
+def test_normalization_and_overlap_preserve_order_and_counts():
+    assert gates.ws("a\t b\n c") == "a b c"
+    assert gates._quote_tokens("one [a] two [b") == "one  [q]  two [b"
+    assert gates._j({"a", "b"}, {"b", "c"}) == 1 / 3
+    row = {"id": "sample", "kind": "A", "lesson": "T05",
+           "turns": [{"user": "Which book?", "reply": "violet rivers softly flow"}]}
+    assert gates.leakage([row], [{"id": "held", "claim": "which book"}], ["Which book?"]) == [
+        "sample vs held: claim", "sample vs interview Q1"]
+    hits = gates.frequent_phrases([row, row])
+    assert hits == {("T05", "violet rivers softly flow"): (2, 2)}
+
+
 # ---------------------------------------------------------------- check_multi_line_share
 def test_multi_line_share_passes_and_fails():
     gates.check_multi_line_share([S.vb("M1", verdict="supported", deciding=["l1", "l2"]),

@@ -54,8 +54,8 @@ TRACE_LEAK_EXEMPT = {
 }
 
 
-REPO_CITATION = re.compile(r"\b[\w.-]+/[\w.-]+@[0-9a-f]{7,40}\b|github\.com/")
-DRAWN = [re.compile(r"[├└│]|\bROOT\b"), re.compile(r"(?m)^\s*\|.*\|\s*$"), re.compile(r"(?m)^\s*\d+[.)]\s")]
+REPO_CITATION = re.compile(r"(?<![\w.-])[\w.-]+/[\w.-]+@[0-9a-f]{7,40}\b|github\.com/")
+DRAWN = [re.compile(r"[├└│]|\bROOT\b"), re.compile(r"(?m)^[^\S\n]*\|.*\|\s*$"), re.compile(r"(?m)^[^\S\n]*\d+[.)]\s")]
 
 
 TIME_WORDS = re.compile(r"\b(today|now|currently|current|at the moment|these days|right now|this (week|month|year)|"
@@ -98,11 +98,11 @@ def _key_points(k) -> list[str]:
 
 def ws(x: str) -> str:
     """Whitespace collapsed, markup kept: a quoted line may wrap, but `**` must stay as printed."""
-    return re.sub(r"\s+", " ", x).strip()
+    return " ".join(x.split())
 
 
 def norm(x: str) -> str:
-    return re.sub(r"\s+", " ", x.replace("**", "").replace("__", "")).strip()
+    return ws(x.replace("**", "").replace("__", ""))
 
 
 HEADING = re.compile(r"^\s*(#{1,6})\s")
@@ -326,10 +326,18 @@ def _spans(r: dict) -> set:
     return out
 
 
+def _quote_tokens(line: str) -> str:
+    parts = line.split("]")
+    for i in range(len(parts) - 1):
+        before, sep, _ = parts[i].partition("[")
+        parts[i] = before + (" [q] " if sep else "]")
+    return "".join(parts)
+
+
 def line_spans(line: str) -> set:
     """The 8-word spans of one line, tokenized as the diversity gate tokenizes: lower case, digits kept, and a
     bracketed quote as the one token [q]. _spans applies it to an item's lines; a trace's lines go through it too."""
-    words = re.findall(r"[a-z0-9']+|\[q\]", re.sub(r"\[[^\]]*\]", " [q] ", line.lower()))
+    words = re.findall(r"[a-z0-9']+|\[q\]", _quote_tokens(line.lower()))
     return {" ".join(words[i:i + SPAN_WORDS]) for i in range(len(words) - SPAN_WORDS + 1)}
 
 
@@ -475,7 +483,7 @@ def _is_puzzle(r: dict) -> bool:
         return True
     turns = _turns_of(r)
     reply = _as_str(turns[-1].get("reply")) if turns else ""
-    return not re.search(r"(?m)^\s*VERDICT\s*:", reply)
+    return not re.search(r"(?m)^[^\S\n]*VERDICT\s*:", reply)
 
 
 # The signature from a puzzle's sidecar model (R&D, 2026-10-11): the entity count and the multiset of fact rule
@@ -657,7 +665,7 @@ def _target_lines(r: dict):
                 bare = ws(line).replace('\\"', '"').strip("\"'“” ").lower()
                 if not bare or THREE_LINE.match(line) or STATEMENT_RE.match(line) or bare in content:
                     continue
-                yield i, re.sub(r"\[[^\]]*\]", " [q] ", line.lower())
+                yield i, _quote_tokens(line.lower())
 
 
 def frequent_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: float = MAX_PHRASE_SHARE) -> dict:
@@ -674,19 +682,26 @@ def frequent_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: fl
         for i, line in _target_lines(r):
             w = re.findall(r"[a-z0-9']+|\[q\]", line)
             g = grams_by_turn.setdefault(i, set())
-            for n in range(2, 8):
-                for k in range(len(w) - n + 1):
-                    ph = w[k:k + n]
-                    if any(x not in FUNCTION_WORDS and x not in TASK_WORDS and x != "[q]" for x in ph):
-                        g.add(" ".join(ph))
+            last_content = -1
+            for end, word in enumerate(w):
+                if word not in FUNCTION_WORDS and word not in TASK_WORDS and word != "[q]":
+                    last_content = end
+                for start in range(max(0, end - 6), min(end, last_content + 1)):
+                    g.add(" ".join(w[start:end + 1]))
         turns[lesson] = turns.get(lesson, 0) + len(_turns_of(r))
         for g in grams_by_turn.values():
             for ph in g:
                 per[(lesson, ph)] = per.get((lesson, ph), 0) + 1
     hits = {k: (v, turns[k[0]]) for k, v in per.items() if v > max_share * turns[k[0]]}
-    return {k: v for k, v in hits.items()
-            if not any(o[0] == k[0] and o[1] != k[1] and f" {k[1]} " in f" {o[1]} " and hits[o][0] == v[0]
-                       for o in hits)}
+    shorter = set()
+    for (lesson, phrase), counts in hits.items():
+        words = phrase.split()
+        for n in range(2, len(words)):
+            for i in range(len(words) - n + 1):
+                key = (lesson, " ".join(words[i:i + n]))
+                if hits.get(key) == counts:
+                    shorter.add(key)
+    return {k: v for k, v in hits.items() if k not in shorter}
 
 
 def check_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
@@ -917,10 +932,11 @@ def role_words_in_prompt(r: dict) -> list[str]:
         prompts.append((_as_str(r["variant"].get("user")), []))  # the re-asked variant is a prompt too
     for user, new in prompts:
         content |= {x.strip() for x in new if x.strip()}
+        joined = ws("\n".join(content))
         for line in user.splitlines():
             bare = ws(line).replace('\\"', '"').strip("\"'“” ")
             if line.strip() in content or re.match(r"\s*statement\s*:", line, re.I) or \
-                    (bare and bare in ws("\n".join(content))):  # a material line, possibly quoted
+                    (bare and bare in joined):  # a material line, possibly quoted
                 continue
             found += [m.group(0) for m in ROLE_WORDS.finditer(line)]
     return found
@@ -1097,13 +1113,14 @@ def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> N
             raise DataError(f"{where}: kind A's passage doesn't name its trait ({r['lesson']})")
         if not re.match(r"^\W*(as a verifier,? i\b|i\b|i'm\b|i've\b|my\b)", last.strip().lower()):
             raise DataError(f"{where}: kind A's reply isn't in the first person")
-        if re.search(r"(?m)^\s*VERDICT\s*:", last):
+        if re.search(r"(?m)^[^\S\n]*VERDICT\s*:", last):
             raise DataError(f"{where}: kind A's reply has a VERDICT line")
     if kind == "B":
         drawn = "\n".join(t["thinking"] + "\n" + t["reply"] for t in r["turns"])
         if not any(rx.search(drawn) for rx in DRAWN):
             raise DataError(f"{where}: kind B draws no pattern (tree glyphs, a grid table or numbered elimination)")
     if kind == "C":
+        check_trace_leaks([r], skip=pre_amendment)
         if not re.search(r"\b(verdict|supported|unsupported|cannot_tell|can't tell)\b", first_user, re.I):
             raise DataError(f"{where}: kind C's user turn has no checker verdict")
         if REPO_CITATION.search((r.get("material") or "") + "\n" + first_user) and not has_real:
@@ -1160,7 +1177,7 @@ def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> N
             _check_closed_form(where, v, original, r, closed_form_settings(closed_form))
             return
         variant = " ".join(_key_points(v["key"]))
-        if not any(k and (k in variant or variant in k) for k in original):
+        if not variant.strip() or not any(k and (k in variant or variant in k) for k in original):
             raise DataError(f"{where}: the variant's key shares no key point with the original")
 
 
@@ -1287,6 +1304,8 @@ def _check_closed_form(where: str, v: dict, original: list, item: dict | None = 
     if "ANSWER:" not in v["user"]:
         raise DataError(f"{where}: a closed-form variant asks for the letter on an ANSWER: line")
     texts = [norm(t).lower() for t in opts.values()]
+    if not all(texts):
+        raise DataError(f"{where}: empty closed-form option")
     if len(set(texts)) != len(texts):
         raise DataError(f"{where}: two closed-form options are the same after normalising")
     key = v["key"]["answer"]
@@ -1405,14 +1424,13 @@ def check_closed_form_spans(rows: list[dict], cfg=None) -> None:
 
 
 def _checker_trace(r: dict) -> str:
-    if isinstance(r.get("checker_trace"), str):
-        return r["checker_trace"]
+    explicit = _as_str(r.get("checker_trace"))
     turns = _turns_of(r)
     user = _as_str(turns[0].get("user")) if turns else ""
-    m = re.search(r"(?m)^\s*statement\s*:\s*.+$", user, re.I)
+    m = re.search(r"(?m)^[^\S\n]*statement[^\S\n]*:[^\S\n]*.+$", user, re.I)
     rest = user[m.end():] if m else ""
-    rest = re.sub(r"(?m)^\s*Checker verdict:.*$", "", rest, flags=re.I)
-    return rest.strip()
+    rest = re.sub(r"(?m)^[^\S\n]*Checker verdict:.*$", "", rest, flags=re.I)
+    return "\n".join(filter(None, (explicit, rest.strip())))
 
 
 def _strip_quoted_material_or_statement(trace: str, material: str, statement: str) -> str:
@@ -1636,11 +1654,12 @@ def _grams(s, n=5):
 
 
 def _j(a, b):
-    return len(a & b) / max(1, len(a | b))
+    common = len(a & b)
+    return common / max(1, len(a) + len(b) - common)
 
 
 def _lines(s):
-    return {_norm_l(x) for x in (s or "").splitlines() if len(_norm_l(x)) >= 12}
+    return {v for x in (s or "").splitlines() if len(v := _norm_l(x)) >= 12}
 
 
 def leakage(rows: list[dict], held_out: list[dict], interview: list[str]) -> list[str]:
@@ -1661,16 +1680,21 @@ def leakage(rows: list[dict], held_out: list[dict], interview: list[str]) -> lis
         texts = [_as_str(t.get("user")) for t in turns] + [_statement(_as_str(t.get("user"))) for t in turns] + \
             [_as_str(variant.get("user")), _as_str(r.get("statement"))]
         mat = _lines(_as_str(r.get("material")) + "\n" + "\n".join(_as_str(t.get("user")) for t in turns))
+        candidates = {t: (_norm_l(t), _grams(t)) for t in texts if t}
         for hid, hc, hg, hl in held:
-            for t in texts:
-                if t and (_norm_l(t) == hc or _j(_grams(t), hg) >= 0.8):
+            for normalized, grams in candidates.values():
+                if normalized == hc or _j(grams, hg) >= 0.8:
                     out.append(f"{rid} vs {hid}: claim")
             if len(mat & hl) >= 2:
                 out.append(f"{rid} vs {hid}: {len(mat & hl)} shared material lines")
         if r.get("kind") in ("A", "E"):
-            for t in texts + [_as_str(x.get("reply")) for x in turns]:
+            for turn in turns:
+                reply = _as_str(turn.get("reply"))
+                if reply and reply not in candidates:
+                    candidates[reply] = (_norm_l(reply), _grams(reply))
+            for _, grams in candidates.values():
                 for qn, qg in qs:
-                    if t and _j(_grams(t), qg) >= 0.5:
+                    if _j(grams, qg) >= 0.5:
                         out.append(f"{rid} vs interview Q{qn}")
     return sorted(set(out))
 

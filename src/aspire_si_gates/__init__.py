@@ -6,7 +6,7 @@
 import hashlib
 from pathlib import Path
 
-from .context import REASONS, check_against, check_not_from_traces  # noqa: F401
+from .context import AcceptedIndex, REASONS, check_against, check_not_from_traces  # noqa: F401
 from .scorer_rules import critic_mismatch, deciding_covers, deciding_ok, lines_of, norm  # noqa: F401
 from .gates import (DataError, FLAW_STEMS, TRACE_LEAK_RE, batch_report, check_apply_item, check_batch,  # noqa: F401
                     check_item, check_star_row, check_trace_leaks, check_trace_leaks_label,
