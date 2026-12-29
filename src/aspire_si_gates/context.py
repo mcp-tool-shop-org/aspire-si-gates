@@ -5,6 +5,8 @@ generator hands back to its writer verbatim. Share-based checks (phrase frequenc
 finished set and stay in check_batch.
 """
 
+from collections import Counter, defaultdict
+
 from . import gates as G
 from .constants import PRE_AMENDMENT_LESSONS
 
@@ -45,56 +47,104 @@ def check_against(r: dict, accepted: list[dict], pre_amendment=PRE_AMENDMENT_LES
     batch gate signs them."""
     if not isinstance(r, dict):
         raise G.DataError(f"row must be a dict, got {type(r).__name__}")
-    accepted_rows = [a for a in accepted if isinstance(a, dict)]
-    out = []
-    if r.get("id") in {a.get("id") for a in accepted_rows}:
-        out.append(_reason("DUPLICATE_ID", r.get("id")))
-    lesson = r.get("lesson")
-    if lesson in pre_amendment:
-        return out
-    same = [a for a in accepted_rows if a.get("lesson") == lesson]
-    # 8-word spans: at most 2 items of a lesson
-    counts: dict = {}
-    for a in same:
-        for sp in G._spans(a):
-            counts[sp] = counts.get(sp, 0) + 1
-    hit = sorted(sp for sp in G._spans(r) if counts.get(sp, 0) >= 2)
-    if hit:
-        out.append(_reason("SPAN_REUSED", hit[0]))
-    # framing: unique across every accepted row
-    f = G.framing_of(r)
-    if f and any(G.framing_of(a) == f for a in accepted_rows if a.get("lesson") not in pre_amendment):
-        out.append(_reason("FRAMING_REUSED", f))
-    # material: once, or twice as a contrast pair
-    m = G.ws(G._as_str(r.get("material"))).lower()
-    if m:
-        users = [a for a in same if G.ws(G._as_str(a.get("material"))).lower() == m]
-        if len(users) >= 2 or (users and (r.get("pair") is None or users[0].get("pair") != r.get("pair"))):
-            out.append(_reason("MATERIAL_REUSED"))
-    # puzzle structure: once per lesson, twice per batch
-    if G._is_puzzle(r):
-        sig = G.puzzle_sig(r, models)
-        if any(G._is_puzzle(a) and G.puzzle_sig(a, models) == sig for a in same):
-            out.append(_reason("PUZZLE_SHAPE_REUSED", G.describe_signature(sig)))
-        elif sum(1 for a in accepted_rows if a.get("lesson") not in pre_amendment and G._is_puzzle(a)
-                 and G.puzzle_sig(a, models) == sig) >= 2:
-            out.append(_reason("PUZZLE_SHAPE_BATCH", G.describe_signature(sig)))
-    # the 6-word opening of a C, D or E user turn: at most 2 items of a lesson
-    if r.get("kind") in ("C", "D", "E"):
-        op = _opening(r)
-        if op and sum(1 for a in same if a.get("kind") in ("C", "D", "E") and _opening(a) == op) >= 2:
-            out.append(_reason("OPENING_REUSED", op))
-    # kind B 8-word phrases: at most 2 B items of a lesson
-    if r.get("kind") == "B":
-        bc: dict = {}
-        for a in same:
-            if a.get("kind") == "B":
-                for sh in _b_shingles(a):
-                    bc[sh] = bc.get(sh, 0) + 1
-        hit = sorted(sh for sh in _b_shingles(r) if bc.get(sh, 0) >= 2)
+    index = AcceptedIndex(accepted, pre_amendment, models)
+    return index.check(r)
+
+
+class AcceptedIndex:
+    """Append-only snapshot for generators. Rebuild after editing a row or sidecar in place."""
+
+    def __init__(self, rows=(), pre_amendment=PRE_AMENDMENT_LESSONS, models=None, traces=()):
+        self.skip = pre_amendment
+        self.models = models
+        self.ids = set()
+        self.spans = defaultdict(Counter)
+        self.learned = set()
+        self.trace_spans = set()
+        self.framings = set()
+        self.materials = defaultdict(list)
+        self.puzzles = set()
+        self.shapes = Counter()
+        self.openings = Counter()
+        self.phrases = defaultdict(Counter)
+        for trace in traces:
+            self.add_trace(trace)
+        for row in rows:
+            if isinstance(row, dict):
+                self.add(row)
+
+    def add_trace(self, trace):
+        for line in G._as_str(trace).splitlines():
+            self.trace_spans.update(G.line_spans(line))
+
+    def add(self, row):
+        lesson = row.get("lesson")
+        self.ids.add(row.get("id"))
+        spans = G._spans(row)
+        self.learned.update(spans)
+        if lesson in self.skip:
+            return
+        self.spans[lesson].update(spans)
+        self.framings.add(G.framing_of(row))
+        material = G.ws(G._as_str(row.get("material"))).lower()
+        if material:
+            self.materials[lesson, material].append(row.get("pair"))
+        if G._is_puzzle(row):
+            sig = G.puzzle_sig(row, self.models)
+            self.puzzles.add((lesson, sig))
+            self.shapes[sig] += 1
+        if row.get("kind") in ("C", "D", "E"):
+            self.openings[lesson, _opening(row)] += 1
+        if row.get("kind") == "B":
+            self.phrases[lesson].update(_b_shingles(row))
+
+    def check_traces(self, r):
+        mine = G._spans(r)
+        hit = (mine & self.trace_spans) - self.learned
+        for line in G._content_lines(r).splitlines():
+            hit.difference_update(G.line_spans(line))
+        return [_reason("TRACE_REUSED", min(hit))] if hit else []
+
+    def check(self, r):
+        out = []
+        if r.get("id") in self.ids:
+            out.append(_reason("DUPLICATE_ID", r.get("id")))
+        lesson = r.get("lesson")
+        if lesson in self.skip:
+            return out
+        counts = self.spans.get(lesson, {})
+        hit = sorted(sp for sp in G._spans(r) if counts.get(sp, 0) >= 2)
         if hit:
-            out.append(_reason("B_PHRASE_REUSED", hit[0]))
-    return out
+            out.append(_reason("SPAN_REUSED", hit[0]))
+        # framing: unique across every accepted row
+        f = G.framing_of(r)
+        if f and f in self.framings:
+            out.append(_reason("FRAMING_REUSED", f))
+        # material: once, or twice as a contrast pair
+        m = G.ws(G._as_str(r.get("material"))).lower()
+        if m:
+            users = self.materials.get((lesson, m), [])
+            if len(users) >= 2 or (users and (r.get("pair") is None or users[0] != r.get("pair"))):
+                out.append(_reason("MATERIAL_REUSED"))
+        # puzzle structure: once per lesson, twice per batch
+        if G._is_puzzle(r):
+            sig = G.puzzle_sig(r, self.models)
+            if (lesson, sig) in self.puzzles:
+                out.append(_reason("PUZZLE_SHAPE_REUSED", G.describe_signature(sig)))
+            elif self.shapes[sig] >= 2:
+                out.append(_reason("PUZZLE_SHAPE_BATCH", G.describe_signature(sig)))
+        # the 6-word opening of a C, D or E user turn: at most 2 items of a lesson
+        if r.get("kind") in ("C", "D", "E"):
+            op = _opening(r)
+            if op and self.openings[lesson, op] >= 2:
+                out.append(_reason("OPENING_REUSED", op))
+        # kind B 8-word phrases: at most 2 B items of a lesson
+        if r.get("kind") == "B":
+            bc = self.phrases.get(lesson, {})
+            hit = sorted(sh for sh in _b_shingles(r) if bc.get(sh, 0) >= 2)
+            if hit:
+                out.append(_reason("B_PHRASE_REUSED", hit[0]))
+        return out
 
 
 

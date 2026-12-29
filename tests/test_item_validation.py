@@ -154,6 +154,14 @@ def test_kind_c_valid_and_refusals():
     _refused(S.c_item(planted_flaw="sloppy"), "planted_flaw 'sloppy'")
 
 
+@pytest.mark.parametrize("field", ["", "A second reading."])
+def test_prompt_is_checked_even_with_a_separate_trace(field):
+    row = S.c_item(trace="This is a guess.", checker_trace=field)
+    _refused(row, "TRACE_LEAKS_LABEL")
+    with pytest.raises(DataError, match="TRACE_LEAKS_LABEL"):
+        G.validate([row])
+
+
 # ---------------------------------------------------------------- kind D
 def test_kind_d_needs_material():
     no_mat = copy.deepcopy(S.d_item())
