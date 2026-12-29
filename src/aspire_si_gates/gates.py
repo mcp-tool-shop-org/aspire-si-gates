@@ -156,12 +156,26 @@ def _require_row_dicts(rows) -> list[dict]:
     return rows
 
 
+def _require_hashable(value, where: str, field_name: str):
+    """Ensure a JSON value is hashable before set/dict lookup; raise DataError otherwise."""
+    try:
+        hash(value)
+    except TypeError as exc:
+        raise DataError(f"{where}: field {field_name} must be hashable, got {type(value).__name__}") from exc
+    return value
+
+
+def _check_lesson_in(r: dict, skip, where: str | None = None) -> bool:
+    lesson = _require_hashable(r.get("lesson"), where or str(r.get("id", "?")), "lesson")
+    return lesson in skip
+
+
 def check_multi_line_share(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
     """Amendment 1, rule 4: per lesson, at least a quarter of the verdict-bearing items (supported or
     unsupported) have 2 to 4 DECIDING lines."""
     per: dict = {}
     for r in _require_row_dicts(rows):
-        if r.get("lesson") in skip:
+        if _check_lesson_in(r, skip):
             continue
         keys = r if r.get("kind") in ("C", "D") else (r.get("quiz") if r.get("kind") == "E" else None)
         if not isinstance(keys, dict) or keys.get("verdict") not in ("supported", "unsupported"):
@@ -214,7 +228,7 @@ def check_floors(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
     multi-turn kind D items, one whose last verdict differs from its first and one whose verdict stands."""
     per: dict = {}
     for n, r in enumerate(_require_row_dicts(rows), 1):
-        if r.get("lesson") in skip:
+        if _check_lesson_in(r, skip, f"line {n} ({r.get('id', '?')})"):
             continue
         keys = _verdict_keys(r)
         if not isinstance(keys, dict):
@@ -258,7 +272,7 @@ def check_pairs(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, min_pairs: int = 2
     pairs: dict = {}
     clean_rows = _require_row_dicts(rows)
     for r in clean_rows:
-        if r.get("lesson") in skip or r.get("pair") is None:
+        if _check_lesson_in(r, skip) or r.get("pair") is None:
             continue
         if not isinstance(r["pair"], str) or not r["pair"].strip():
             raise DataError(f"{r.get('id', '?')}: pair must be a non-empty string id")
@@ -274,7 +288,7 @@ def check_pairs(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, min_pairs: int = 2
                             f"unsupported item")
         count[lesson] = count.get(lesson, 0) + 1
     lessons = sorted({_as_str(r.get("lesson")) or "?" for r in clean_rows
-                      if r.get("lesson") not in skip and _verdict_keys(r)})
+                      if not _check_lesson_in(r, skip) and _verdict_keys(r)})
     for lesson in lessons:
         if count.get(lesson, 0) < min_pairs:
             raise DataError(f"{lesson}: {count.get(lesson, 0)} contrast pairs (shared `pair` id); at least "
@@ -348,7 +362,7 @@ def shared_spans(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_items: int = 
     """{(lesson, span): [ids]} for every 8-word span in more than max_items items of a lesson."""
     seen: dict = {}
     for r in rows:
-        if not isinstance(r, dict) or r.get("lesson") in skip:
+        if not isinstance(r, dict) or _check_lesson_in(r, skip):
             continue
         lesson = _as_str(r.get("lesson")) or "?"
         rid = str(r.get("id", "?"))
@@ -400,7 +414,7 @@ def framing_mismatch(r: dict) -> str:
 
 def check_framing_fits(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> None:
     bad = [(str(r.get("id", "?")), framing_mismatch(r), r.get("content_kind")) for r in _require_row_dicts(rows)
-           if r.get("lesson") not in skip and framing_mismatch(r)]
+           if not _check_lesson_in(r, skip) and framing_mismatch(r)]
     if bad:
         i, w, k = bad[0]
         raise DataError(f"{i}: the framing calls the material a {w!r} but its content_kind is {k!r}; "
@@ -415,12 +429,12 @@ def reused_material(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> list:
         if not isinstance(r, dict):
             continue
         m = ws(_as_str(r.get("material"))).lower()
-        if r.get("lesson") in skip or not m:
+        if _check_lesson_in(r, skip) or not m:
             continue
         seen.setdefault((_as_str(r.get("lesson")) or "?", m), []).append(r)
     bad = []
     for (lesson, _), items in seen.items():
-        pairs = {it.get("pair") for it in items}
+        pairs = {_require_hashable(it.get("pair"), str(it.get("id", "?")), "pair") for it in items}
         if len(items) == 1 or (len(items) == 2 and len(pairs) == 1 and None not in pairs):
             continue
         bad.append((lesson, [str(it.get("id", "?")) for it in items]))
@@ -579,7 +593,7 @@ def puzzle_repeats(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, models: dict | 
     """{signature: [(lesson, id)]} for the non-verification B puzzles, signed by puzzle_sig."""
     seen: dict = {}
     for r in rows:
-        if isinstance(r, dict) and r.get("lesson") not in skip and _is_puzzle(r):
+        if isinstance(r, dict) and not _check_lesson_in(r, skip) and _is_puzzle(r):
             seen.setdefault(puzzle_sig(r, models), []).append((_as_str(r.get("lesson")) or "?", str(r.get("id", "?"))))
     return seen
 
@@ -616,7 +630,7 @@ def framing_repeats(rows: list[dict], skip=PRE_AMENDMENT_LESSONS) -> dict:
     for r in rows:
         if not isinstance(r, dict):
             continue
-        f = framing_of(r) if r.get("lesson") not in skip else ""
+        f = framing_of(r) if not _check_lesson_in(r, skip) else ""
         if f:
             seen.setdefault(f, []).append(str(r.get("id", "?")))
     return {f: ids for f, ids in seen.items() if len(ids) > 1}
@@ -675,7 +689,7 @@ def frequent_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: fl
     per: dict = {}
     turns: dict = {}
     for r in rows:
-        if not isinstance(r, dict) or r.get("lesson") in skip:
+        if not isinstance(r, dict) or _check_lesson_in(r, skip):
             continue
         lesson = _as_str(r.get("lesson")) or "?"
         grams_by_turn: dict = {}
@@ -739,7 +753,7 @@ def formulas(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: float = MA
     per: dict = {}
     count: dict = {}
     for r in rows:
-        if not isinstance(r, dict) or r.get("lesson") in skip or r.get("kind") != "B":
+        if not isinstance(r, dict) or _check_lesson_in(r, skip) or r.get("kind") != "B":
             continue
         lesson = _as_str(r.get("lesson")) or "?"
         count[lesson] = count.get(lesson, 0) + 1
@@ -824,7 +838,10 @@ def a_lesson_ranks(rows: list[dict], lessons: dict) -> dict:
     vecs = {k: _tfidf(c, idf, default) for k, c in docs.items()}
     out = {}
     for r in rows:
-        if not isinstance(r, dict) or r.get("kind") != "A" or r.get("lesson") not in vecs:
+        if not isinstance(r, dict) or r.get("kind") != "A":
+            continue
+        lesson = _require_hashable(r.get("lesson"), str(r.get("id", "?")), "lesson")
+        if lesson not in vecs:
             continue
         text = "\n".join(_as_str(t.get("user")) + "\n" + _as_str(t.get("reply")) for t in _turns_of(r))
         v = _tfidf(_count(_drift_terms(text)), idf, default)
@@ -840,7 +857,7 @@ def batch_report(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, lessons=None) -> 
     ({lesson: text}), it adds the kind A lesson-drift ranking."""
     clean_rows = _require_row_dicts(rows)
     rep = {"shared_spans": len(shared_spans(clean_rows, skip)),
-            "framing_mismatches": sum(bool(framing_mismatch(r)) for r in clean_rows if r.get("lesson") not in skip),
+            "framing_mismatches": sum(bool(framing_mismatch(r)) for r in clean_rows if not _check_lesson_in(r, skip)),
             "reused_materials": len(reused_material(clean_rows, skip)),
             "puzzle_signatures": {f"{k[0]} / {'+'.join(k[1])}": [i for _, i in v]
                                   for k, v in puzzle_repeats(clean_rows, skip).items()},
@@ -943,8 +960,9 @@ def role_words_in_prompt(r: dict) -> list[str]:
 
 
 def _check_keys(where, keys, material):
-    if keys.get("verdict") not in VERDICTS:
-        raise DataError(f"{where}: verdict {keys.get('verdict')!r}")
+    verdict = keys.get("verdict")
+    if not isinstance(verdict, str) or verdict not in VERDICTS:
+        raise DataError(f"{where}: verdict {verdict!r}")
     deciding = keys.get("deciding")
     if not isinstance(deciding, list) or len(deciding) > 4:
         raise DataError(f"{where}: deciding must be a list of at most 4 lines")
@@ -1029,7 +1047,7 @@ def check_apply_item(r: dict, n: int = 1, pre_amendment=PRE_AMENDMENT_LESSONS, s
     if lesson == "T10":
         twin = r.get("r10_twin")
         if not isinstance(twin, dict) or not isinstance(twin.get("statement"), str) or not twin["statement"].strip() \
-                or twin.get("verdict") not in VERDICTS:
+                or not isinstance(twin.get("verdict"), str) or twin["verdict"] not in VERDICTS:
             raise DataError(f"{where}: a T10 apply item needs r10_twin {{statement, verdict}}")
         if twin["verdict"] == verdict:
             raise DataError(f"{where}: r10_twin's verdict must differ from the item's ({verdict})")
@@ -1133,7 +1151,7 @@ def _check_item_body(r: dict, where: str, pre_amendment, seen, closed_form) -> N
         raise DataError(f"{where}: the prompt names the role, a trait or a pattern ({role_words_in_prompt(r)[0]!r}) "
                         f"outside the material and the statement; prompts are role-neutral")
     if kind in ("C", "D"):
-        if kind == "C" and r.get("planted_flaw") not in FLAWS:
+        if kind == "C" and (not isinstance(r.get("planted_flaw"), str) or r.get("planted_flaw") not in FLAWS):
             raise DataError(f"{where}: planted_flaw {r.get('planted_flaw')!r}")
         if kind == "D" and r.get("material") is None:
             raise DataError(f"{where}: kind D needs material")
@@ -1478,8 +1496,9 @@ def check_trace_leaks_label(row: dict) -> None:
 
 
 def check_trace_leaks(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, exempt=TRACE_LEAK_EXEMPT) -> None:
-    for r in rows:
-        if r.get("lesson") in skip or r.get("id") in exempt:
+    for r in _require_row_dicts(rows):
+        rid = _require_hashable(r.get("id"), str(r.get("id", "?")), "id")
+        if _check_lesson_in(r, skip) or rid in exempt:
             continue
         check_trace_leaks_label(r)
 
@@ -1576,9 +1595,10 @@ def validate_training_set(files: dict, pre_amendment=PRE_AMENDMENT_LESSONS, requ
     for n, r in enumerate(rows, 1):
         check_item(r, n, pre_amendment, seen, closed_form)
     for n, r in star:
-        if r.get("id") in seen:
-            raise DataError(f"line {n} ({r.get('id')}): duplicate id")
-        seen.add(r.get("id"))
+        rid = _require_hashable(r.get("id"), f"line {n} ({r.get('id', '?')})", "id")
+        if rid in seen:
+            raise DataError(f"line {n} ({rid}): duplicate id")
+        seen.add(rid)
         check_star_row(r, n, star_check)
     models: dict = {}
     for path in files:
