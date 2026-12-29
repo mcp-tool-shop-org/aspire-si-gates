@@ -78,8 +78,15 @@ class AcceptedIndex:
             self.trace_spans.update(G.line_spans(line))
 
     def add(self, row):
-        lesson = row.get("lesson")
-        self.ids.add(row.get("id"))
+        if not isinstance(row, dict):
+            raise G.DataError(f"row must be a dict, got {type(row).__name__}")
+        where = str(row.get("id", "?"))
+        rid = G._require_hashable(row.get("id"), where, "id")
+        lesson = G._require_hashable(row.get("lesson"), where, "lesson")
+        pair = row.get("pair")
+        if pair is not None:
+            G._require_hashable(pair, where, "pair")
+        self.ids.add(rid)
         spans = G._spans(row)
         self.learned.update(spans)
         if lesson in self.skip:
@@ -88,7 +95,7 @@ class AcceptedIndex:
         self.framings.add(G.framing_of(row))
         material = G.ws(G._as_str(row.get("material"))).lower()
         if material:
-            self.materials[lesson, material].append(row.get("pair"))
+            self.materials[lesson, material].append(pair)
         if G._is_puzzle(row):
             sig = G.puzzle_sig(row, self.models)
             self.puzzles.add((lesson, sig))
@@ -99,6 +106,8 @@ class AcceptedIndex:
             self.phrases[lesson].update(_b_shingles(row))
 
     def check_traces(self, r):
+        if not isinstance(r, dict):
+            raise G.DataError(f"row must be a dict, got {type(r).__name__}")
         mine = G._spans(r)
         hit = (mine & self.trace_spans) - self.learned
         for line in G._content_lines(r).splitlines():
@@ -106,10 +115,17 @@ class AcceptedIndex:
         return [_reason("TRACE_REUSED", min(hit))] if hit else []
 
     def check(self, r):
+        if not isinstance(r, dict):
+            raise G.DataError(f"row must be a dict, got {type(r).__name__}")
+        where = str(r.get("id", "?"))
+        rid = G._require_hashable(r.get("id"), where, "id")
+        lesson = G._require_hashable(r.get("lesson"), where, "lesson")
+        pair = r.get("pair")
+        if pair is not None:
+            G._require_hashable(pair, where, "pair")
         out = []
-        if r.get("id") in self.ids:
-            out.append(_reason("DUPLICATE_ID", r.get("id")))
-        lesson = r.get("lesson")
+        if rid in self.ids:
+            out.append(_reason("DUPLICATE_ID", rid))
         if lesson in self.skip:
             return out
         counts = self.spans.get(lesson, {})
@@ -124,7 +140,7 @@ class AcceptedIndex:
         m = G.ws(G._as_str(r.get("material"))).lower()
         if m:
             users = self.materials.get((lesson, m), [])
-            if len(users) >= 2 or (users and (r.get("pair") is None or users[0] != r.get("pair"))):
+            if len(users) >= 2 or (users and (pair is None or users[0] != pair)):
                 out.append(_reason("MATERIAL_REUSED"))
         # puzzle structure: once per lesson, twice per batch
         if G._is_puzzle(r):
