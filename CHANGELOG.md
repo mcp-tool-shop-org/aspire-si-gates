@@ -2,6 +2,11 @@
 
 All notable changes to this project are recorded here, in the Keep a Changelog format.
 
+## [1.8.4] - 2026-12-29
+
+- Hardened quiz/checker input validation, indexed accepted rows for faster batch checks, improved Starlight handbook accessibility, and raised `DataError` (instead of uncaught `TypeError`) on unhashable JSON fields ([#17](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/17), [#18](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/18)).
+- Bumped `GATES_VERSION` and package metadata to `1.8.4`.
+
 ## [1.8.3] - 2026-12-09
 
 - Set `GH_REPO: ${{ github.repository }}` on the `release` job's `gh release` steps in `.github/workflows/release.yml` so draft creation, asset upload, and publishing succeed without a `.git` checkout.
