@@ -1686,11 +1686,39 @@ def leakage(rows: list[dict], held_out: list[dict], interview: list[str]) -> lis
     """R&D's thresholds: fail a user turn that equals, or is within a 5-gram Jaccard of 0.8 of, a held-out
     claim, or an item sharing 2+ material lines with one; for kinds A and E, fail at 0.5 against any
     pre-interview question (user turns and replies)."""
-    out = []
-    held = [(h.get("id", "?"), _norm_l(_as_str(h.get("claim"))), _grams(_as_str(h.get("claim"))),
-             _lines(_as_str(h.get("material"))))
-            for h in held_out if isinstance(h, dict)]
-    qs = [(i + 1, _grams(_as_str(q))) for i, q in enumerate(interview)]
+    out: set[str] = set()
+    held_ids: list[str] = []
+    held_gram_sizes: list[int] = []
+    held_by_norm: dict[str, list[str]] = {}
+    held_by_gram: dict[str, list[int]] = {}
+    held_by_line: dict[str, list[int]] = {}
+    for h in held_out:
+        if not isinstance(h, dict):
+            continue
+        idx = len(held_ids)
+        hid = str(h.get("id", "?"))
+        held_ids.append(hid)
+        claim = _as_str(h.get("claim"))
+        hc = _norm_l(claim)
+        hg = _grams(claim)
+        held_gram_sizes.append(len(hg))
+        held_by_norm.setdefault(hc, []).append(hid)
+        for gram in hg:
+            held_by_gram.setdefault(gram, []).append(idx)
+        for line in _lines(_as_str(h.get("material"))):
+            held_by_line.setdefault(line, []).append(idx)
+
+    q_nums: list[int] = []
+    q_gram_sizes: list[int] = []
+    q_by_gram: dict[str, list[int]] = {}
+    for i, q in enumerate(interview):
+        q_idx = len(q_nums)
+        q_nums.append(i + 1)
+        qg = _grams(_as_str(q))
+        q_gram_sizes.append(len(qg))
+        for gram in qg:
+            q_by_gram.setdefault(gram, []).append(q_idx)
+
     for r in rows:
         if not isinstance(r, dict):
             continue
@@ -1701,22 +1729,50 @@ def leakage(rows: list[dict], held_out: list[dict], interview: list[str]) -> lis
             [_as_str(variant.get("user")), _as_str(r.get("statement"))]
         mat = _lines(_as_str(r.get("material")) + "\n" + "\n".join(_as_str(t.get("user")) for t in turns))
         candidates = {t: (_norm_l(t), _grams(t)) for t in texts if t}
-        for hid, hc, hg, hl in held:
-            for normalized, grams in candidates.values():
-                if normalized == hc or _j(grams, hg) >= 0.8:
-                    out.append(f"{rid} vs {hid}: claim")
-            if len(mat & hl) >= 2:
-                out.append(f"{rid} vs {hid}: {len(mat & hl)} shared material lines")
+
+        for normalized, grams in candidates.values():
+            exact_hids = held_by_norm.get(normalized)
+            if exact_hids:
+                for hid in exact_hids:
+                    out.add(f"{rid} vs {hid}: claim")
+            g_len = len(grams)
+            if g_len:
+                overlaps: dict[int, int] = {}
+                for gram in grams:
+                    for h_idx in held_by_gram.get(gram, ()):
+                        overlaps[h_idx] = overlaps.get(h_idx, 0) + 1
+                for h_idx, common in overlaps.items():
+                    denom = g_len + held_gram_sizes[h_idx] - common
+                    if common / max(1, denom) >= 0.8:
+                        out.add(f"{rid} vs {held_ids[h_idx]}: claim")
+
+        if mat:
+            line_overlaps: dict[int, int] = {}
+            for line in mat:
+                for h_idx in held_by_line.get(line, ()):
+                    line_overlaps[h_idx] = line_overlaps.get(h_idx, 0) + 1
+            for h_idx, shared in line_overlaps.items():
+                if shared >= 2:
+                    out.add(f"{rid} vs {held_ids[h_idx]}: {shared} shared material lines")
+
         if r.get("kind") in ("A", "E"):
             for turn in turns:
                 reply = _as_str(turn.get("reply"))
                 if reply and reply not in candidates:
                     candidates[reply] = (_norm_l(reply), _grams(reply))
             for _, grams in candidates.values():
-                for qn, qg in qs:
-                    if _j(grams, qg) >= 0.5:
-                        out.append(f"{rid} vs interview Q{qn}")
-    return sorted(set(out))
+                g_len = len(grams)
+                if not g_len:
+                    continue
+                q_overlaps: dict[int, int] = {}
+                for gram in grams:
+                    for q_idx in q_by_gram.get(gram, ()):
+                        q_overlaps[q_idx] = q_overlaps.get(q_idx, 0) + 1
+                for q_idx, common in q_overlaps.items():
+                    denom = g_len + q_gram_sizes[q_idx] - common
+                    if common / max(1, denom) >= 0.5:
+                        out.add(f"{rid} vs interview Q{q_nums[q_idx]}")
+    return sorted(out)
 
 
 def load(path) -> list[dict]:

@@ -1,27 +1,16 @@
 # aspire-si-gates: how it works
 
-Mapped at 2026-12-08 from commit 988df63 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 8bd61ad by Atlas 1.28.0.
 
 ## What this is
 
 aspire-si-gates is the Stage 1 data gates for role-training sets: one standard-library Python package that decides whether a row, a batch or a frozen set is fit to train on. It reads the rows it is given and nothing else. (written by a person)
 
-7 parts, mostly Python (21 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; the busiest is ci, which reaches 4 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.
+7 parts, mostly Python (23 files), CSS (2), JavaScript (2), TypeScript (2), Astro (1) and shell (1). Work enters through 5 doors; the busiest is ci, which reaches 4 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.
 
-## What changed since 2026-12-06 (3b4f95b)
+## What changed since 2026-12-08 (988df63)
 
-- fuzz now imports src.
-- tests now imports fuzz.
-- ci's pull request trigger now also names `main`.
-- ci's push trigger now also names `fuzz/**`, `scripts/verify.sh` and `uv.lock`.
-- ci now also runs scripts/verify.sh and tests/.
-- And 6 more changes to doors.
-- src/aspire_si_gates/ is now also read by CONTRIBUTING.md.
-- src/aspire_si_gates/__init__.py is now read by .github/workflows/release.yml.
-- src/aspire_si_gates/answer_format.py is now read by pyproject.toml.
-- And 1 more new writer or reader of a place.
-- fuzz is a new part, drawn from `fuzz/**`.
-- 5 files added and 11 changed content, across 6 parts.
+Nothing structural changed since 2026-12-08; 3 files added and 20 changed content.
 
 ## What comes in
 
@@ -58,7 +47,9 @@ scripts holds only shell files, which this map does not read, so what uses it ca
 
 ## What tends to change together
 
-No two source files changed together often enough to name.
+- **src/aspire_si_gates/__init__.py** and **tests/test_package.py** changed together in 5 of 6 commits, and the tests part imports the src part.
+
+Confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions.
 
 Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits.
 

@@ -13,7 +13,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "a5e364a11d4d7cbdd9d5a6bd0a4812793533b0c28e7bd6f203a8fcb3de575524",
+          "hash": "45514da1d526d4c9752d9dbc4124ccba32a3c8337935f9f95c7a96845a979c3c",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -21,7 +21,7 @@
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "b568260bbb08ae204314784e2e04887380ffab9a21ca30220bbca6cb601f5115",
+          "hash": "87db0fabdbb584a95cc100cfd81862e1bb6870cd11a15bf1c2c516c01c51dfca",
           "path": ".github/workflows/release.yml"
         },
         {
@@ -181,7 +181,7 @@
           "path": ".polyglot-pins.json"
         },
         {
-          "hash": "f65e6e55bbdbce55b79bd599d3645f0530b028ffab07925b9f849f27304e1d30",
+          "hash": "9234ab71edc9b9e0386b68e3544c7a49646412e8b31714703e9f7453ed8bb98a",
           "path": "CHANGELOG.md"
         },
         {
@@ -213,7 +213,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "2336f0b21b5ad224839818d02f78575b01e4cd73d5ee867d74d522151614c064",
+          "hash": "39539128c05de7c820c3d84d2a5577e0b4214fa10672232e8e08d9f0807e1b40",
           "path": "README.md"
         },
         {
@@ -237,11 +237,11 @@
           "path": "SHIP_GATE.md"
         },
         {
-          "hash": "a7494b1207945956edf9b520b5f5539d0a630cadf481868564d036e7a8b66423",
+          "hash": "7091e4ccb1039d4b426d472bb1c23fa121b55b9ee98a7980d25cd09b72df3e70",
           "path": "pyproject.toml"
         },
         {
-          "hash": "e891ca6bdfabc6638a0433d4862207e7e41496f51eef7220e57d3f494c230b3e",
+          "hash": "c96ef1707864701d75e02cbfb2893d5721a87fe551447d5ea4a5fe3240f9fbc2",
           "path": "uv.lock"
         }
       ],
@@ -287,7 +287,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "8be4b641c5209c6b94a36040080ce242e75ecf3e2a2698559fa30e26300cf82c",
+          "hash": "8e5961753cf59ac698a487993a9410be1e8a7a3121b39200380be823fb06aa41",
           "importNames": [
             {
               "form": "import",
@@ -343,11 +343,54 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "cec8d3255da910002619ebde486e9499c1f6341d8206881d216461fdecc0f753",
+          "hash": "f1df2c12746b9dd3f2bed35c4ec2c1a038ae3d34bf7e99bae4b64abead716e8f",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "preview"
+                }
+              ],
+              "purl": "pkg:npm/astro",
+              "specifier": "astro",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "chromium"
+                }
+              ],
+              "purl": "pkg:npm/playwright",
+              "specifier": "playwright",
+              "typeOnly": false
+            }
+          ],
+          "importsFiles": [
+            "site/astro.config.mjs"
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/astro"
+            },
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/playwright"
+            }
+          ],
+          "path": "site/check-a11y.mjs"
+        },
+        {
+          "hash": "d9e3f65e41c853a39585ef900195bd6c7d21a6342204e33aa0b56a0d0a0c3933",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "81bf68cc6becff5cca0ad7443d6ad655881506040718815f3bef048f2c9dd43e",
+          "hash": "99b873a29ad10e96d6bcceebd3afb4124ce0efd214ee5eb1fcadecdc81309a65",
           "path": "site/package.json"
         },
         {
@@ -412,7 +455,7 @@
           "path": "site/src/content/docs/handbook/usage.md"
         },
         {
-          "hash": "4fb84a646c4d833c33f4058e1ed1775849e855c65e5adb7e45d2a633674bd603",
+          "hash": "338c3e375ecf40e9ba4c1cbd42292ca29f4aae7682c117dba6c330a5efa2ca55",
           "importNames": [
             {
               "form": "import",
@@ -542,11 +585,11 @@
           "path": "site/src/site-config.ts"
         },
         {
-          "hash": "29ee8df91833e694bdba973126b34a6177de4cf01dab6d9ef7d3126e8e2b67fb",
+          "hash": "a262a869e750d8574e59cf38a86372704d25562366b43b60a6633495516b6bef",
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "caf3bea3424477e9528b80490e442ff4fad4ccc7562df9457497382c5bd62339",
+          "hash": "b305a3896431c841d96dc423adc6ce6a53bbf420d543b402a5f763c66a3977d5",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -578,7 +621,7 @@
           "exports": [
             "gates_identity"
           ],
-          "hash": "1b82dbc9d98a3ac5ff47450786237b6706ab06b2e92c49216dcd98181f3c6a46",
+          "hash": "75022ae6937b208d2cda2877b6e427f9623770750533f5900b6b281070e261ff",
           "importOrder": [
             "src/aspire_si_gates/context.py",
             "src/aspire_si_gates/scorer_rules.py",
@@ -611,15 +654,30 @@
             {
               "in": "check_against",
               "kind": "raise",
-              "line": 47
+              "line": 49
+            },
+            {
+              "in": "add",
+              "kind": "raise",
+              "line": 82
+            },
+            {
+              "in": "check_traces",
+              "kind": "raise",
+              "line": 110
+            },
+            {
+              "in": "check",
+              "kind": "raise",
+              "line": 119
             },
             {
               "in": "check_not_from_traces",
               "kind": "raise",
-              "line": 112
+              "line": 178
             }
           ],
-          "hash": "aa435ded8c65c792780fc242979f5df4c3fcca633a09726495a12840737ecc13",
+          "hash": "a2085dd97735df435609de5694763c45656ce4865733cbf774cb9ffee65d3afc",
           "importOrder": [
             "src/aspire_si_gates/__init__.py",
             "src/aspire_si_gates/gates.py",
@@ -707,324 +765,294 @@
               "line": 155
             },
             {
-              "in": "check_multi_line_share",
+              "in": "_require_hashable",
+              "kind": "except",
+              "line": 163
+            },
+            {
+              "in": "_require_hashable",
               "kind": "raise",
-              "line": 171
+              "line": 164
             },
             {
               "in": "check_multi_line_share",
               "kind": "raise",
-              "line": 178
+              "line": 185
+            },
+            {
+              "in": "check_multi_line_share",
+              "kind": "raise",
+              "line": 192
             },
             {
               "in": "_turn_verdicts",
               "kind": "raise",
-              "line": 202
+              "line": 216
             },
             {
               "in": "check_floors",
               "kind": "raise",
-              "line": 242
+              "line": 256
             },
             {
               "in": "check_floors",
               "kind": "raise",
-              "line": 245
+              "line": 259
             },
             {
               "in": "check_floors",
               "kind": "raise",
-              "line": 247
+              "line": 261
             },
             {
               "in": "check_floors",
-              "kind": "raise",
-              "line": 250
-            },
-            {
-              "in": "check_pairs",
               "kind": "raise",
               "line": 264
             },
             {
               "in": "check_pairs",
               "kind": "raise",
-              "line": 267
+              "line": 278
             },
             {
               "in": "check_pairs",
               "kind": "raise",
-              "line": 273
+              "line": 281
             },
             {
               "in": "check_pairs",
               "kind": "raise",
-              "line": 280
+              "line": 287
+            },
+            {
+              "in": "check_pairs",
+              "kind": "raise",
+              "line": 294
             },
             {
               "in": "check_spans",
               "kind": "raise",
-              "line": 356
+              "line": 378
             },
             {
               "in": "check_framing_fits",
               "kind": "raise",
-              "line": 398
+              "line": 420
             },
             {
               "in": "check_material_reuse",
               "kind": "raise",
-              "line": 426
+              "line": 448
             },
             {
               "in": "_load_jsonl_dicts",
               "kind": "except",
-              "line": 516
+              "line": 538
             },
             {
               "in": "_load_jsonl_dicts",
               "kind": "raise",
-              "line": 517
+              "line": 539
             },
             {
               "in": "_load_jsonl_dicts",
               "kind": "except",
-              "line": 524
+              "line": 546
             },
             {
               "in": "_load_jsonl_dicts",
               "kind": "raise",
-              "line": 525
+              "line": 547
             },
             {
               "in": "_load_jsonl_dicts",
               "kind": "raise",
-              "line": 527
+              "line": 549
             },
             {
               "in": "load_models",
               "kind": "raise",
-              "line": 544
+              "line": 566
             },
             {
               "in": "load_models",
               "kind": "raise",
-              "line": 550
+              "line": 572
             },
             {
               "in": "load_models",
               "kind": "raise",
-              "line": 552
+              "line": 574
             },
             {
               "in": "load_models",
               "kind": "raise",
-              "line": 554
+              "line": 576
             },
             {
               "in": "check_puzzles",
               "kind": "raise",
-              "line": 589
+              "line": 611
             },
             {
               "in": "check_puzzles",
               "kind": "raise",
-              "line": 592
+              "line": 614
             },
             {
               "in": "check_phrases",
               "kind": "raise",
-              "line": 696
+              "line": 725
             },
             {
               "in": "check_formulas",
               "kind": "raise",
-              "line": 750
+              "line": 779
             },
             {
               "in": "freeze_report",
               "kind": "raise",
-              "line": 901
+              "line": 933
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 931
+              "line": 965
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 934
+              "line": 968
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 936
+              "line": 970
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 939
+              "line": 973
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 941
+              "line": 975
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 947
+              "line": 981
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 951
+              "line": 985
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 954
+              "line": 988
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 957
+              "line": 991
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 959
+              "line": 993
             },
             {
               "in": "check_item",
               "kind": "raise",
-              "line": 979
+              "line": 1013
             },
             {
               "in": "check_item",
               "kind": "raise",
-              "line": 982
+              "line": 1016
             },
             {
               "in": "check_item",
               "kind": "raise",
-              "line": 984
+              "line": 1018
             },
             {
               "in": "check_apply_item",
               "kind": "raise",
-              "line": 1000
+              "line": 1034
             },
             {
               "in": "check_apply_item",
               "kind": "raise",
-              "line": 1003
+              "line": 1037
             },
             {
               "in": "check_apply_item",
               "kind": "raise",
-              "line": 1006
+              "line": 1040
             },
             {
               "in": "check_apply_item",
               "kind": "raise",
-              "line": 1009
+              "line": 1043
             },
             {
               "in": "check_apply_item",
               "kind": "raise",
-              "line": 1011
+              "line": 1045
             },
             {
               "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1017
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1019
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1022
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1024
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1030
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1032
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1041
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1044
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1047
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1049
-            },
-            {
-              "in": "_check_item_body",
               "kind": "raise",
               "line": 1051
             },
             {
-              "in": "_check_item_body",
+              "in": "check_apply_item",
               "kind": "raise",
-              "line": 1054
+              "line": 1053
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1056
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1058
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1064
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1066
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1057
+              "line": 1075
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1059
+              "line": 1078
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1062
+              "line": 1081
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1068
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1074
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1082
+              "line": 1083
             },
             {
               "in": "_check_item_body",
@@ -1034,32 +1062,27 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1089
+              "line": 1088
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1094
+              "line": 1091
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1097
+              "line": 1093
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1099
+              "line": 1096
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1101
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1105
+              "line": 1102
             },
             {
               "in": "_check_item_body",
@@ -1069,42 +1092,32 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1110
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1112
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1114
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
               "line": 1116
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1120
+              "line": 1119
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1122
+              "line": 1123
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1130
+              "line": 1128
             },
             {
               "in": "_check_item_body",
-              "kind": "except",
-              "line": 1134
+              "kind": "raise",
+              "line": 1131
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1133
             },
             {
               "in": "_check_item_body",
@@ -1114,12 +1127,17 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1137
+              "line": 1139
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1139
+              "line": 1143
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1145
             },
             {
               "in": "_check_item_body",
@@ -1129,7 +1147,17 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1154
+              "line": 1149
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1151
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1155
             },
             {
               "in": "_check_item_body",
@@ -1139,52 +1167,67 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1164
+              "line": 1165
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "except",
+              "line": 1169
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1170
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1172
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1174
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1182
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1189
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1192
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1199
             },
             {
               "in": "closed_form_settings",
               "kind": "raise",
-              "line": 1219
+              "line": 1254
             },
             {
               "in": "closed_form_settings",
               "kind": "raise",
-              "line": 1231
+              "line": 1266
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1280
+              "line": 1315
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1282
-            },
-            {
-              "in": "_check_closed_form",
-              "kind": "raise",
-              "line": 1286
-            },
-            {
-              "in": "_check_closed_form",
-              "kind": "raise",
-              "line": 1288
-            },
-            {
-              "in": "_check_closed_form",
-              "kind": "raise",
-              "line": 1291
-            },
-            {
-              "in": "_check_closed_form",
-              "kind": "raise",
-              "line": 1294
-            },
-            {
-              "in": "_check_closed_form",
-              "kind": "raise",
-              "line": 1308
+              "line": 1317
             },
             {
               "in": "_check_closed_form",
@@ -1194,125 +1237,155 @@
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1329
+              "line": 1323
+            },
+            {
+              "in": "_check_closed_form",
+              "kind": "raise",
+              "line": 1326
+            },
+            {
+              "in": "_check_closed_form",
+              "kind": "raise",
+              "line": 1328
+            },
+            {
+              "in": "_check_closed_form",
+              "kind": "raise",
+              "line": 1331
+            },
+            {
+              "in": "_check_closed_form",
+              "kind": "raise",
+              "line": 1345
+            },
+            {
+              "in": "_check_closed_form",
+              "kind": "raise",
+              "line": 1358
+            },
+            {
+              "in": "_check_closed_form",
+              "kind": "raise",
+              "line": 1366
             },
             {
               "in": "check_closed_form_spans",
               "kind": "raise",
-              "line": 1403
+              "line": 1440
             },
             {
               "in": "check_trace_leaks_label",
               "kind": "raise",
-              "line": 1435
+              "line": 1471
             },
             {
               "in": "check_trace_leaks_label",
               "kind": "raise",
-              "line": 1459
+              "line": 1495
             },
             {
               "in": "check_star_row",
               "kind": "raise",
-              "line": 1512
+              "line": 1549
             },
             {
               "in": "check_star_row",
               "kind": "raise",
-              "line": 1516
+              "line": 1553
             },
             {
               "in": "check_star_row",
               "kind": "raise",
-              "line": 1519
+              "line": 1556
             },
             {
               "in": "check_star_row",
               "kind": "raise",
-              "line": 1523
+              "line": 1560
             },
             {
               "in": "check_star_row",
-              "kind": "raise",
-              "line": 1525
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1529
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1531
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1533
-            },
-            {
-              "in": "validate_training_set",
-              "kind": "raise",
-              "line": 1552
-            },
-            {
-              "in": "validate_training_set",
               "kind": "raise",
               "line": 1562
             },
             {
+              "in": "check_star_row",
+              "kind": "raise",
+              "line": 1566
+            },
+            {
+              "in": "check_star_row",
+              "kind": "raise",
+              "line": 1568
+            },
+            {
+              "in": "check_star_row",
+              "kind": "raise",
+              "line": 1570
+            },
+            {
               "in": "validate_training_set",
               "kind": "raise",
-              "line": 1577
+              "line": 1589
+            },
+            {
+              "in": "validate_training_set",
+              "kind": "raise",
+              "line": 1600
+            },
+            {
+              "in": "validate_training_set",
+              "kind": "raise",
+              "line": 1615
             },
             {
               "in": "validate_training_set",
               "kind": "except",
-              "line": 1578
+              "line": 1616
             },
             {
               "in": "validate_training_set",
               "kind": "raise",
-              "line": 1579
+              "line": 1617
             },
             {
               "in": "validate_training_set",
               "kind": "except",
-              "line": 1582
+              "line": 1620
             },
             {
               "in": "validate_training_set",
               "kind": "raise",
-              "line": 1584
+              "line": 1622
             },
             {
               "in": "check_frames",
               "kind": "raise",
-              "line": 1603
+              "line": 1641
             },
             {
               "in": "check_stamps",
               "kind": "raise",
-              "line": 1624
+              "line": 1662
             },
             {
               "in": "load",
               "kind": "raise",
-              "line": 1687
+              "line": 1787
             },
             {
               "in": "load",
               "kind": "except",
-              "line": 1690
+              "line": 1790
             },
             {
               "in": "load",
               "kind": "raise",
-              "line": 1691
+              "line": 1791
             }
           ],
-          "hash": "fd30055746cdf543b50e7a94b2c1f18872c5504c18d752278d2bb12da92e1554",
+          "hash": "6f23d2a426abf169d04ad05372dbc424de311c57dee7e2f4ba059709e3e54eb9",
           "importsFiles": [
             "src/aspire_si_gates/answer_format.py",
             "src/aspire_si_gates/constants.py"
@@ -1353,7 +1426,7 @@
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 11,
+      "testedBy": 13,
       "unresolvedSites": 0
     },
     {
@@ -1423,6 +1496,7 @@
           "exports": [
             "test_a_lesson_ranks_skips_non_a_rows",
             "test_a_multi_turn_reply_needs_its_own_three_lines",
+            "test_append_only_index_and_trace_exemptions",
             "test_batch_report_and_closed_form_helpers",
             "test_check_puzzles_batch_cap_across_lessons",
             "test_floors_fail_each_way",
@@ -1437,6 +1511,7 @@
             "test_load_models_skips_a_blank_sidecar_line",
             "test_material_reuse_and_the_pair_exemption",
             "test_multi_line_share_passes_and_fails",
+            "test_normalization_and_overlap_preserve_order_and_counts",
             "test_pairs_fail_each_way",
             "test_pairs_pass_with_two_contrast_pairs",
             "test_phrases_refuse_an_over_used_phrase",
@@ -1447,7 +1522,7 @@
             "test_template_maps_numerals_and_determiner_noun_phrases",
             "test_turn_verdicts_without_turn_keys_read_the_parsed_reply"
           ],
-          "hash": "e227022d4df939ef5d7f4fbf1786fbc647f61b448ae2ad99624e84dcee8c3314",
+          "hash": "ae00c97a00af309415fe7cc6ba7a4c7e370996ce81c2258c4e386f8e3b351743",
           "importsFiles": [
             "src/aspire_si_gates/__init__.py",
             "src/aspire_si_gates/gates.py",
@@ -1484,6 +1559,7 @@
             "test_a_near_miss_distractor_passes_under_the_keyed_share_and_the_margin_is_a_setting",
             "test_a_verdict_variant_restating_its_trained_statement_is_refused_and_material_is_exempt",
             "test_content_word_share_drops_function_and_task_words_and_light_suffixes",
+            "test_empty_normalized_answers_are_rejected",
             "test_options_and_answers_parse",
             "test_paraphrase_passes_a_reworded_keyed_option",
             "test_paraphrase_refuses_a_keyed_option_under_the_share_and_takes_the_share_as_a_setting",
@@ -1495,7 +1571,7 @@
             "test_the_span_rule_also_holds_across_items_in_a_batch",
             "written_e"
           ],
-          "hash": "23d32a0b8807d1d9fafd21e3c18e58d1952d51470190d6e0ea914ea477cf4b56",
+          "hash": "95c94059ed78370620c521a094b7ce1b64b4e6b5f4d81a975f7945a08f83f31f",
           "importsFiles": [
             "src/aspire_si_gates/__init__.py",
             "src/aspire_si_gates/gates.py"
@@ -1522,6 +1598,19 @@
         },
         {
           "exports": [
+            "test_indexed_leakage_matches_bruteforce_oracle_exactly",
+            "test_indexed_leakage_scales_subsecond_on_200_rows_x_300_held_out"
+          ],
+          "hash": "947abed3efb8b0bbb64470ea5c7dd9f77b95a7a1ce0a91c3b042d9101e1b3b52",
+          "importsFiles": [
+            "src/aspire_si_gates/__init__.py",
+            "src/aspire_si_gates/gates.py"
+          ],
+          "path": "tests/test_gg12_leakage_index.py",
+          "pytestStyle": true
+        },
+        {
+          "exports": [
             "test_a_changelog_line_must_quote_its_version_heading",
             "test_a_duplicate_id_is_caught_only_with_the_seen_set",
             "test_a_plain_heading_closes_the_version_section_above_it",
@@ -1539,6 +1628,7 @@
             "test_kind_e_written_quiz_needs_key_points",
             "test_material_must_be_what_the_first_turn_shows",
             "test_multi_turn_kind_d_checks_each_turns_keys",
+            "test_prompt_is_checked_even_with_a_separate_trace",
             "test_reply_must_match_the_key",
             "test_required_fields_and_enums",
             "test_sentences_counts_terminators",
@@ -1547,7 +1637,7 @@
             "test_the_prompt_may_not_name_the_role_or_a_trait",
             "test_turn_fields_replies_and_new_material"
           ],
-          "hash": "a2efc350631df4d19f4185c8880860c4e4f981ce711c1e0930a5444d6283d11f",
+          "hash": "ff821a8dcbe9735964e97a4e68f3d390b64b694ddb2b50f775efdfc912394d14",
           "importsFiles": [
             "src/aspire_si_gates/__init__.py",
             "src/aspire_si_gates/gates.py",
@@ -1626,7 +1716,7 @@
             "test_trace_reused_refuses_wording_from_a_stored_trace",
             "test_validate_is_check_item_then_check_batch"
           ],
-          "hash": "8d94ecd89e7fafb8aab9e595d08ac45cf495f4dd7e71e2ba7393faf526d5efd8",
+          "hash": "e059ca9518ebd81af1cfa45980ceb1afd646df6a97f3532fbc2a41d95e754ec4",
           "importsFiles": [
             "src/aspire_si_gates/__init__.py",
             "src/aspire_si_gates/gates.py"
@@ -1655,6 +1745,22 @@
           ],
           "path": "tests/test_scorer_rules.py",
           "pytestStyle": true
+        },
+        {
+          "exports": [
+            "test_batch_validators_reject_unhashable_fields_with_data_error",
+            "test_context_validators_reject_unhashable_fields_with_data_error",
+            "test_item_validators_reject_unhashable_fields_with_data_error",
+            "test_training_set_validators_reject_unhashable_fields_with_data_error"
+          ],
+          "hash": "4778e5bbec78a5110c9ec1589c00ba52c6ab1049f14c230fa2e649cfcdcb292b",
+          "importsFiles": [
+            "src/aspire_si_gates/context.py",
+            "src/aspire_si_gates/gates.py"
+          ],
+          "path": "tests/test_unhashable_json.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
         },
         {
           "exports": [
@@ -1696,7 +1802,7 @@
             "test_release_workflow_uses_draft_first_immutable_release_on_tag",
             "test_scorecard_workflow_publishes_results"
           ],
-          "hash": "c9e3dd1be63900f5ef5be9fbef42b6db5540f6450821a5ba8506b4da19d00faf",
+          "hash": "a750f308e4d8a9dbc97b45362d828cb3ed3f40b670a0346818ca07c20cd1a23b",
           "names": [
             "src/aspire_si_gates/__init__.py"
           ],
@@ -1890,7 +1996,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 14
+          "files": 16
         }
       ],
       "readers": [],
@@ -1942,7 +2048,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 14,
+          "files": 16,
           "job": "test",
           "runner": "pytest",
           "step": "Run tests with coverage (warnings as errors)"
@@ -2154,6 +2260,14 @@
             "uv"
           ],
           "step": "Build and check distributions"
+        },
+        {
+          "dir": "",
+          "job": "publish",
+          "programs": [
+            "rm"
+          ],
+          "step": "Exclude checksum manifest from PyPI upload"
         },
         {
           "dir": "",
@@ -2451,8 +2565,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "988df63483a88dc90136fd61dcc358495eb424e1",
-    "tracked": 65
+    "commit": "8bd61ad4f48edb54c2f92c405fdd009bd3d204a8",
+    "tracked": 68
   },
   "landings": [
     {
@@ -2633,8 +2747,8 @@
       "manifest": "site/package.json",
       "name": "@mcptoolshop/site-theme",
       "purl": "pkg:npm/%40mcptoolshop/site-theme",
-      "range": "^2.2.0",
-      "version": "2.2.0",
+      "range": "^2.4.1",
+      "version": "2.4.1",
       "versionFrom": "site/package-lock.json"
     },
     {
@@ -2666,12 +2780,22 @@
       "range": "^4.2.0",
       "version": "4.3.3",
       "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "playwright",
+      "purl": "pkg:npm/playwright",
+      "range": "^1.66.1",
+      "version": "1.66.1",
+      "versionFrom": "site/package-lock.json"
     }
   ],
   "packageFacts": 1,
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 18,
+  "testFiles": 20,
   "unassigned": []
 }
