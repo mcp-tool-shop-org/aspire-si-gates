@@ -659,25 +659,25 @@
             {
               "in": "add",
               "kind": "raise",
-              "line": 82
+              "line": 177
             },
             {
               "in": "check_traces",
               "kind": "raise",
-              "line": 110
+              "line": 205
             },
             {
               "in": "check",
               "kind": "raise",
-              "line": 119
+              "line": 214
             },
             {
               "in": "check_not_from_traces",
               "kind": "raise",
-              "line": 178
+              "line": 273
             }
           ],
-          "hash": "a2085dd97735df435609de5694763c45656ce4865733cbf774cb9ffee65d3afc",
+          "hash": "cbe5aab98f4c9d897b17d767c07e6c3c764c04830a764853d5b1e80aa2405f8e",
           "importOrder": [
             "src/aspire_si_gates/__init__.py",
             "src/aspire_si_gates/gates.py",
@@ -1426,7 +1426,7 @@
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 14,
+      "testedBy": 15,
       "unresolvedSites": 0
     },
     {
@@ -1809,6 +1809,27 @@
         },
         {
           "exports": [
+            "test_check_against_exact_parity_with_accepted_index",
+            "test_check_against_rejects_non_dict",
+            "test_check_against_skips_spans_for_unrelated_and_pre_amendment_lessons"
+          ],
+          "hash": "38635882bb74ca11a37dc178a03ad95741856e3a4451b09542a08d7bf6a1db1b",
+          "importOrder": [
+            "src/aspire_si_gates/__init__.py",
+            "src/aspire_si_gates/gates.py",
+            "src/aspire_si_gates/context.py"
+          ],
+          "importsFiles": [
+            "src/aspire_si_gates/__init__.py",
+            "src/aspire_si_gates/context.py",
+            "src/aspire_si_gates/gates.py"
+          ],
+          "path": "tests/test_wave_g21_check_against.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
+        },
+        {
+          "exports": [
             "test_every_action_is_pinned_by_commit_sha_with_a_version_comment",
             "test_every_workflow_sets_empty_top_level_permissions_and_disables_checkout_credentials",
             "test_pages_write_and_id_token_are_on_the_deploy_job_only",
@@ -2010,7 +2031,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 17
+          "files": 18
         }
       ],
       "readers": [],
@@ -2062,7 +2083,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 17,
+          "files": 18,
           "job": "test",
           "runner": "pytest",
           "step": "Run tests with coverage (warnings as errors)"
@@ -2579,8 +2600,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "a21c520580ffd7a4cad0f24ab7f18aa5840a6cf4",
-    "tracked": 69
+    "commit": "6c7261f28147a128e527278dcc79cc6aaa7922d6",
+    "tracked": 70
   },
   "landings": [
     {
@@ -2810,6 +2831,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 21,
+  "testFiles": 22,
   "unassigned": []
 }
