@@ -2,6 +2,12 @@
 
 All notable changes to this project are recorded here, in the Keep a Changelog format.
 
+## [1.8.5] - 2027-01-02
+
+- Eliminated quadratic ReDoS behavior in the answer parser, indexed leakage-guard 5-grams and material lines for subsecond checks, pruned infrequent n-grams in `frequent_phrases`, and skipped unrelated-lesson indexing in stateless `check_against` ([#20](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/20), [#21](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/21), [#22](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/22)).
+- Added PR docs site builds, `site/` npm caching, and PR-only CI cancellation ([#20](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/20), [#23](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/23)).
+- Bumped `GATES_VERSION` and package metadata to `1.8.5`.
+
 ## [1.8.4] - 2026-12-29
 
 - Hardened quiz/checker input validation, indexed accepted rows for faster batch checks, improved Starlight handbook accessibility, and raised `DataError` (instead of uncaught `TypeError`) on unhashable JSON fields ([#17](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/17), [#18](https://github.com/mcp-tool-shop-org/aspire-si-gates/pull/18)).
