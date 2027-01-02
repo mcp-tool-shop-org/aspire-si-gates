@@ -7,7 +7,7 @@ import re
 
 def parse_answer(answer: str) -> dict:
     def line(tag):
-        m = re.search(rf"^\s*{tag}\s*:\s*(.*)$", answer, re.M | re.I)
+        m = re.search(rf"^[^\S\r\n]*{tag}[^\S\r\n]*:[^\S\r\n]*(.*)$", answer, re.M | re.I)
         return m.group(1).strip() if m else None
     verdict = (line("VERDICT") or "").lower().strip(" .*`")
     deciding = line("DECIDING")
