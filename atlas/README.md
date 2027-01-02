@@ -1,6 +1,6 @@
 # aspire-si-gates: how it works
 
-Mapped at 2027-01-02 from commit 6c7261f by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit c3cbdf8 by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,14 +8,15 @@ aspire-si-gates is the Stage 1 data gates for role-training sets: one standard-l
 
 7 parts, mostly Python (25 files), CSS (2), JavaScript (2), TypeScript (2), Astro (1) and shell (1). Work enters through 5 doors; the busiest is ci, which reaches 4 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.
 
-## What changed since 2027-01-02 (a21c520)
+## What changed since 2027-01-02 (6c7261f)
 
-Nothing structural changed since 2027-01-02; 1 file added and 1 changed content.
+- Deploy site to GitHub Pages now also starts on a pull request to main touching 2 paths.
+- 2 files changed content, across 1 part.
 
 ## What comes in
 
 1. **ci.** On a pull request to main; on a push to main touching 9 paths; or by hand. Runs scripts/verify.sh and tests/; checks fuzz/ and src/.
-2. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
+2. **Deploy site to GitHub Pages.** On a pull request to main touching 2 paths; on a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 3. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`53 10 * * 0`), Sunday at 10:53 UTC; or by hand. Runs no file this map can see.
 4. **Release.** When a tag matching `v*` is pushed; or by hand. Runs no file this map can see.
 5. **aspire_si_gates** (the package people import). Loads src/aspire_si_gates/__init__.py.
@@ -30,7 +31,7 @@ ci writes nothing this map can see.
 
 ## The other doors
 
-**Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site.
+**Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site on a push to main or by hand.
 
 **OpenSSF Scorecard** runs no file this map can see and uploads a SARIF report to code scanning.
 
