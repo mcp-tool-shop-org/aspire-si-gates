@@ -30,26 +30,33 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 1,
+      "added": 0,
       "assigned": 0,
-      "changed": 1,
+      "changed": 2,
       "moved": 0,
-      "parts": 2,
+      "parts": 1,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "Deploy site to GitHub Pages now also starts on a pull request to main touching 2 paths.",
+        "subjects": [
+          ".github/workflows/pages.yml"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2027-01-02; 1 file added and 1 changed content.",
+        "sentence": "2 files changed content, across 1 part.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "a21c520580ffd7a4cad0f24ab7f18aa5840a6cf4",
-      "generatedAt": "2027-01-02T09:19:27.464Z"
+      "commit": "6c7261f28147a128e527278dcc79cc6aaa7922d6",
+      "generatedAt": "2027-01-02T12:36:32.451Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [
     {
@@ -73,7 +80,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "6c7261f28147a128e527278dcc79cc6aaa7922d6",
+  "commit": "c3cbdf802fedf3525dd3d0f5b31a63b268be2356",
   "defaultBranch": "main",
   "derived": "7 parts, mostly Python (25 files), CSS (2), JavaScript (2), TypeScript (2), Astro (1) and shell (1). Work enters through 5 doors; the busiest is ci, which reaches 4 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.",
   "doors": [
@@ -148,10 +155,11 @@
       "runsCount": 2,
       "runsMore": 0,
       "sends": [
-        "deploys the site"
+        "deploys the site on a push to main or by hand"
       ],
       "stages": [],
       "triggers": [
+        "on a pull request to main touching 2 paths",
         "on a push to main touching 2 paths",
         "or by hand"
       ]
@@ -240,7 +248,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T12:36:32.451Z",
+  "generatedAt": "2027-01-02T14:38:56.359Z",
   "limits": [
     "8 reads go to a path their caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
