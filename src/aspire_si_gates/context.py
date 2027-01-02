@@ -47,8 +47,103 @@ def check_against(r: dict, accepted: list[dict], pre_amendment=PRE_AMENDMENT_LES
     batch gate signs them."""
     if not isinstance(r, dict):
         raise G.DataError(f"row must be a dict, got {type(r).__name__}")
-    index = AcceptedIndex(accepted, pre_amendment, models)
-    return index.check(r)
+
+    # Validate candidate row up front (matching AcceptedIndex.check semantics).
+    where = str(r.get("id", "?"))
+    rid = G._require_hashable(r.get("id"), where, "id")
+    lesson = G._require_hashable(r.get("lesson"), where, "lesson")
+    pair = r.get("pair")
+    if pair is not None:
+        G._require_hashable(pair, where, "pair")
+
+    # Fast single-pass scan over accepted rows: only compute expensive per-lesson
+    # spans, materials, openings, and B-shingles for rows matching `lesson` (and
+    # skip cross-lesson framing/puzzle checks when `lesson in pre_amendment` or
+    # when the candidate row does not need them). Preserves exact validation and
+    # reason ordering of AcceptedIndex(accepted, pre_amendment, models).check(r).
+    check_non_skip = lesson not in pre_amendment
+    cand_spans = G._spans(r) if check_non_skip else set()
+    cand_framing = G.framing_of(r) if check_non_skip else ""
+    cand_material = G.ws(G._as_str(r.get("material"))).lower() if check_non_skip else ""
+    cand_is_puzzle = G._is_puzzle(r) if check_non_skip else False
+    cand_sig = G.puzzle_sig(r, models) if cand_is_puzzle else None
+    cand_kind = r.get("kind")
+    cand_opening = _opening(r) if (check_non_skip and cand_kind in ("C", "D", "E")) else ""
+    cand_b_shingles = _b_shingles(r) if (check_non_skip and cand_kind == "B") else set()
+
+    dup_id = False
+    span_counts: Counter = Counter()
+    framing_hit = False
+    material_users: list = []
+    puzzle_same_lesson = False
+    puzzle_batch_count = 0
+    opening_count = 0
+    b_counts: Counter = Counter()
+
+    for row in accepted:
+        if not isinstance(row, dict):
+            continue
+        row_where = str(row.get("id", "?"))
+        row_id = G._require_hashable(row.get("id"), row_where, "id")
+        row_lesson = G._require_hashable(row.get("lesson"), row_where, "lesson")
+        row_pair = row.get("pair")
+        if row_pair is not None:
+            G._require_hashable(row_pair, row_where, "pair")
+        if row_id == rid:
+            dup_id = True
+        if not check_non_skip or row_lesson in pre_amendment:
+            continue
+        if cand_framing and not framing_hit and G.framing_of(row) == cand_framing:
+            framing_hit = True
+        if cand_is_puzzle and G._is_puzzle(row):
+            row_sig = G.puzzle_sig(row, models)
+            if row_sig == cand_sig:
+                puzzle_batch_count += 1
+                if row_lesson == lesson:
+                    puzzle_same_lesson = True
+        if row_lesson != lesson:
+            continue
+        if cand_spans:
+            for sp in G._spans(row):
+                if sp in cand_spans:
+                    span_counts[sp] += 1
+        if cand_material:
+            row_mat = G.ws(G._as_str(row.get("material"))).lower()
+            if row_mat == cand_material:
+                material_users.append(row_pair)
+        if cand_opening and row.get("kind") in ("C", "D", "E"):
+            if _opening(row) == cand_opening:
+                opening_count += 1
+        if cand_b_shingles and row.get("kind") == "B":
+            for sh in _b_shingles(row):
+                if sh in cand_b_shingles:
+                    b_counts[sh] += 1
+
+    out = []
+    if dup_id:
+        out.append(_reason("DUPLICATE_ID", rid))
+    if not check_non_skip:
+        return out
+    span_hits = sorted(sp for sp, c in span_counts.items() if c >= 2)
+    if span_hits:
+        out.append(_reason("SPAN_REUSED", span_hits[0]))
+    if framing_hit:
+        out.append(_reason("FRAMING_REUSED", cand_framing))
+    if cand_material:
+        if len(material_users) >= 2 or (material_users and (pair is None or material_users[0] != pair)):
+            out.append(_reason("MATERIAL_REUSED"))
+    if cand_is_puzzle:
+        if puzzle_same_lesson:
+            out.append(_reason("PUZZLE_SHAPE_REUSED", G.describe_signature(cand_sig)))
+        elif puzzle_batch_count >= 2:
+            out.append(_reason("PUZZLE_SHAPE_BATCH", G.describe_signature(cand_sig)))
+    if cand_opening and opening_count >= 2:
+        out.append(_reason("OPENING_REUSED", cand_opening))
+    if cand_b_shingles:
+        b_hits = sorted(sh for sh, c in b_counts.items() if c >= 2)
+        if b_hits:
+            out.append(_reason("B_PHRASE_REUSED", b_hits[0]))
+    return out
 
 
 class AcceptedIndex:
