@@ -30,115 +30,52 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 5,
+      "added": 3,
       "assigned": 0,
-      "changed": 11,
+      "changed": 20,
       "moved": 0,
-      "parts": 6,
+      "parts": 5,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "import-added",
-        "sentence": "fuzz now imports src.",
-        "subjects": [
-          "fuzz",
-          "src"
-        ]
-      },
-      {
-        "kind": "import-added",
-        "sentence": "tests now imports fuzz.",
-        "subjects": [
-          "tests",
-          "fuzz"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "ci's pull request trigger now also names `main`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "ci's push trigger now also names `fuzz/**`, `scripts/verify.sh` and `uv.lock`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "ci now also runs scripts/verify.sh and tests/.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "scripts/verify.sh",
-          "tests/"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "And 6 more changes to doors.",
-        "subjects": []
-      },
-      {
-        "kind": "landing",
-        "sentence": "src/aspire_si_gates/ is now also read by CONTRIBUTING.md.",
-        "subjects": [
-          "src/aspire_si_gates/",
-          "CONTRIBUTING.md"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "src/aspire_si_gates/__init__.py is now read by .github/workflows/release.yml.",
-        "subjects": [
-          "src/aspire_si_gates/__init__.py",
-          ".github/workflows/release.yml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "src/aspire_si_gates/answer_format.py is now read by pyproject.toml.",
-        "subjects": [
-          "src/aspire_si_gates/answer_format.py",
-          "pyproject.toml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 1 more new writer or reader of a place.",
-        "subjects": []
-      },
-      {
-        "kind": "part",
-        "sentence": "fuzz is a new part, drawn from `fuzz/**`.",
-        "subjects": [
-          "fuzz"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "5 files added and 11 changed content, across 6 parts.",
+        "sentence": "Nothing structural changed since 2026-12-08; 3 files added and 20 changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "3b4f95b81fccaa3e3757a21d1f857115f536d864",
-      "generatedAt": "2026-12-06T08:05:20.966Z"
+      "commit": "988df63483a88dc90136fd61dcc358495eb424e1",
+      "generatedAt": "2026-12-08T19:33:00.879Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
-  "changesTogether": [],
+  "changesTogether": [
+    {
+      "a": "src/aspire_si_gates/__init__.py",
+      "b": "tests/test_package.py",
+      "either": 6,
+      "partLabels": [
+        "src",
+        "tests"
+      ],
+      "parts": [
+        "src",
+        "tests"
+      ],
+      "relation": "b-imports-a",
+      "shared": 5
+    }
+  ],
   "changesTogetherNote": [
+    "Confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions.",
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "988df63483a88dc90136fd61dcc358495eb424e1",
+  "commit": "8bd61ad4f48edb54c2f92c405fdd009bd3d204a8",
   "defaultBranch": "main",
-  "derived": "7 parts, mostly Python (21 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; the busiest is ci, which reaches 4 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.",
+  "derived": "7 parts, mostly Python (23 files), CSS (2), JavaScript (2), TypeScript (2), Astro (1) and shell (1). Work enters through 5 doors; the busiest is ci, which reaches 4 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People import aspire_si_gates.",
   "doors": [
     {
       "checks": [
@@ -171,7 +108,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 14
+          "files": 16
         }
       ],
       "runs": [
@@ -303,7 +240,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-08T19:33:00.879Z",
+  "generatedAt": "2027-01-02T07:22:20.004Z",
   "limits": [
     "8 reads go to a path their caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
@@ -332,10 +269,10 @@
   "startReason": "This path follows aspire_si_gates (the package people import) from its entry, since ci runs only tests and checks.",
   "summary": "aspire-si-gates is the Stage 1 data gates for role-training sets: one standard-library Python package that decides whether a row, a batch or a frozen set is fit to train on. It reads the rows it is given and nothing else.",
   "summaryFrom": "person",
-  "testFiles": 18,
+  "testFiles": 20,
   "testedBy": {
     "fuzz": 1,
-    "src": 11
+    "src": 13
   },
   "testedCodeParts": 2,
   "unnamedWrites": 0,

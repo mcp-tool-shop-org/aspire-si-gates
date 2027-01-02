@@ -65,12 +65,14 @@ jobs:
 
       - if: matrix.python-version == '3.12'
         name: Atlas boundary check
+        env:
+          npm_config_ignore_scripts: 'true'
         run: npx --yes @dogfood-lab/atlas@1.28.0 check
 
       - if: matrix.python-version == '3.12'
         name: Audit the site's npm tree (the package itself has no dependencies)
         working-directory: site
-        run: npm ci && npm audit --audit-level=high
+        run: npm ci --ignore-scripts && npm audit --audit-level=high
 
   dep-audit:
     runs-on: ubuntu-latest
