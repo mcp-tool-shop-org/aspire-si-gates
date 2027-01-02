@@ -682,31 +682,78 @@ def _target_lines(r: dict):
                 yield i, _quote_tokens(line.lower())
 
 
+_PHRASE_WORD_RE = re.compile(r"[a-z0-9']+|\[q\]")
+
+
 def frequent_phrases(rows: list[dict], skip=PRE_AMENDMENT_LESSONS, max_share: float = MAX_PHRASE_SHARE) -> dict:
     """{(lesson, phrase): (turns with it, turns in lesson)} for 2-7 word phrases (with at least one word that is
     not a function word) in more than max_share of a lesson's assistant turns. Only the longest such phrase of
     an overlapping family is kept."""
-    per: dict = {}
-    turns: dict = {}
+    non_content = FUNCTION_WORDS | TASK_WORDS | {"[q]"}
+    turns: dict[str, int] = {}
+    lesson_turn_lines: dict[str, list[list[list[str]]]] = {}
+    bigram_counts: dict[str, dict[tuple[str, str], int]] = {}
+
     for r in rows:
         if not isinstance(r, dict) or _check_lesson_in(r, skip):
             continue
         lesson = _as_str(r.get("lesson")) or "?"
-        grams_by_turn: dict = {}
-        for i, line in _target_lines(r):
-            w = re.findall(r"[a-z0-9']+|\[q\]", line)
-            g = grams_by_turn.setdefault(i, set())
-            last_content = -1
-            for end, word in enumerate(w):
-                if word not in FUNCTION_WORDS and word not in TASK_WORDS and word != "[q]":
-                    last_content = end
-                for start in range(max(0, end - 6), min(end, last_content + 1)):
-                    g.add(" ".join(w[start:end + 1]))
         turns[lesson] = turns.get(lesson, 0) + len(_turns_of(r))
-        for g in grams_by_turn.values():
-            for ph in g:
-                per[(lesson, ph)] = per.get((lesson, ph), 0) + 1
-    hits = {k: (v, turns[k[0]]) for k, v in per.items() if v > max_share * turns[k[0]]}
+        by_turn: dict[int, list[list[str]]] = {}
+        for i, line in _target_lines(r):
+            w = _PHRASE_WORD_RE.findall(line)
+            if len(w) >= 2:
+                by_turn.setdefault(i, []).append(w)
+        if not by_turn:
+            continue
+        turn_bucket = lesson_turn_lines.setdefault(lesson, [])
+        bg_lesson = bigram_counts.setdefault(lesson, {})
+        for word_lists in by_turn.values():
+            turn_bucket.append(word_lists)
+            seen_bg: set[tuple[str, str]] = set()
+            for w in word_lists:
+                for j in range(len(w) - 1):
+                    seen_bg.add((w[j], w[j + 1]))
+            for bg in seen_bg:
+                bg_lesson[bg] = bg_lesson.get(bg, 0) + 1
+
+    # Apriori downward closure: a 2..7-gram can exceed max_share of turns only if every
+    # adjacent bigram inside it also exceeds max_share of turns. Expand only maximal
+    # contiguous runs of frequent bigrams.
+    hits: dict[tuple[str, str], tuple[int, int]] = {}
+    for lesson, turn_list in lesson_turn_lines.items():
+        total_turns = turns[lesson]
+        threshold = max_share * total_turns
+        hot_bg = {bg for bg, cnt in bigram_counts[lesson].items() if cnt > threshold}
+        if not hot_bg:
+            continue
+        phrase_counts: dict[str, int] = {}
+        for word_lists in turn_list:
+            turn_phrases: set[str] = set()
+            for w in word_lists:
+                n_words = len(w)
+                j = 0
+                while j < n_words - 1:
+                    if (w[j], w[j + 1]) not in hot_bg:
+                        j += 1
+                        continue
+                    run_start = j
+                    j += 1
+                    while j < n_words - 1 and (w[j], w[j + 1]) in hot_bg:
+                        j += 1
+                    run = w[run_start : j + 1]
+                    last_content = -1
+                    for end, word in enumerate(run):
+                        if word not in non_content:
+                            last_content = end
+                        for start in range(max(0, end - 6), min(end, last_content + 1)):
+                            turn_phrases.add(" ".join(run[start : end + 1]))
+            for ph in turn_phrases:
+                phrase_counts[ph] = phrase_counts.get(ph, 0) + 1
+        for ph, cnt in phrase_counts.items():
+            if cnt > threshold:
+                hits[(lesson, ph)] = (cnt, total_turns)
+
     shorter = set()
     for (lesson, phrase), counts in hits.items():
         words = phrase.split()

@@ -386,7 +386,7 @@
           "path": "site/check-a11y.mjs"
         },
         {
-          "hash": "d9e3f65e41c853a39585ef900195bd6c7d21a6342204e33aa0b56a0d0a0c3933",
+          "hash": "9b09b157c01bdc40026d27263ee81a110ae035526adefe5d65d2049d2e86c586",
           "path": "site/package-lock.json"
         },
         {
@@ -638,7 +638,7 @@
           "exports": [
             "parse_answer"
           ],
-          "hash": "bdc6d53169f42b19fee520ea814d0defd2521a5b35cfa891e9257139e753e7dc",
+          "hash": "b00eb47ca6bfcb1d8532fa1f8b78142323ff95eaa0b66904e57f2533f4564683",
           "path": "src/aspire_si_gates/answer_format.py"
         },
         {
@@ -902,207 +902,147 @@
             {
               "in": "check_phrases",
               "kind": "raise",
-              "line": 725
+              "line": 772
             },
             {
               "in": "check_formulas",
               "kind": "raise",
-              "line": 779
+              "line": 826
             },
             {
               "in": "freeze_report",
               "kind": "raise",
-              "line": 933
+              "line": 980
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 965
+              "line": 1012
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 968
+              "line": 1015
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 970
+              "line": 1017
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 973
+              "line": 1020
             },
             {
               "in": "_check_keys",
               "kind": "raise",
-              "line": 975
+              "line": 1022
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 981
+              "line": 1028
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 985
+              "line": 1032
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 988
+              "line": 1035
             },
             {
               "in": "_reply_matches",
               "kind": "raise",
-              "line": 991
+              "line": 1038
             },
             {
               "in": "_reply_matches",
-              "kind": "raise",
-              "line": 993
-            },
-            {
-              "in": "check_item",
-              "kind": "raise",
-              "line": 1013
-            },
-            {
-              "in": "check_item",
-              "kind": "raise",
-              "line": 1016
-            },
-            {
-              "in": "check_item",
-              "kind": "raise",
-              "line": 1018
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1034
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1037
-            },
-            {
-              "in": "check_apply_item",
               "kind": "raise",
               "line": 1040
             },
             {
-              "in": "check_apply_item",
+              "in": "check_item",
               "kind": "raise",
-              "line": 1043
+              "line": 1060
+            },
+            {
+              "in": "check_item",
+              "kind": "raise",
+              "line": 1063
+            },
+            {
+              "in": "check_item",
+              "kind": "raise",
+              "line": 1065
             },
             {
               "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1045
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1051
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1053
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1056
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1058
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1064
-            },
-            {
-              "in": "check_apply_item",
-              "kind": "raise",
-              "line": 1066
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1075
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1078
-            },
-            {
-              "in": "_check_item_body",
               "kind": "raise",
               "line": 1081
             },
             {
-              "in": "_check_item_body",
+              "in": "check_apply_item",
               "kind": "raise",
-              "line": 1083
+              "line": 1084
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1087
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1090
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1092
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1098
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1100
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1103
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1105
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1111
+            },
+            {
+              "in": "check_apply_item",
+              "kind": "raise",
+              "line": 1113
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1085
+              "line": 1122
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1088
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1091
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1093
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1096
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1102
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1108
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1116
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1119
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1123
+              "line": 1125
             },
             {
               "in": "_check_item_body",
@@ -1112,12 +1052,12 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1131
+              "line": 1130
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1133
+              "line": 1132
             },
             {
               "in": "_check_item_body",
@@ -1127,7 +1067,12 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1139
+              "line": 1138
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1140
             },
             {
               "in": "_check_item_body",
@@ -1137,22 +1082,7 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1145
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1147
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
               "line": 1149
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "raise",
-              "line": 1151
             },
             {
               "in": "_check_item_body",
@@ -1162,17 +1092,12 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1157
+              "line": 1163
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1165
-            },
-            {
-              "in": "_check_item_body",
-              "kind": "except",
-              "line": 1169
+              "line": 1166
             },
             {
               "in": "_check_item_body",
@@ -1182,12 +1107,17 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1172
+              "line": 1175
             },
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1174
+              "line": 1178
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1180
             },
             {
               "in": "_check_item_body",
@@ -1197,7 +1127,12 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1189
+              "line": 1186
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1190
             },
             {
               "in": "_check_item_body",
@@ -1207,185 +1142,250 @@
             {
               "in": "_check_item_body",
               "kind": "raise",
-              "line": 1199
+              "line": 1194
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1196
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1198
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1202
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1204
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1212
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "except",
+              "line": 1216
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1217
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1219
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1221
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1229
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1236
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1239
+            },
+            {
+              "in": "_check_item_body",
+              "kind": "raise",
+              "line": 1246
             },
             {
               "in": "closed_form_settings",
               "kind": "raise",
-              "line": 1254
+              "line": 1301
             },
             {
               "in": "closed_form_settings",
               "kind": "raise",
-              "line": 1266
+              "line": 1313
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1315
+              "line": 1362
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1317
+              "line": 1364
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1321
+              "line": 1368
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1323
+              "line": 1370
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1326
+              "line": 1373
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1328
+              "line": 1375
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1331
+              "line": 1378
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1345
+              "line": 1392
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1358
+              "line": 1405
             },
             {
               "in": "_check_closed_form",
               "kind": "raise",
-              "line": 1366
+              "line": 1413
             },
             {
               "in": "check_closed_form_spans",
               "kind": "raise",
-              "line": 1440
+              "line": 1487
             },
             {
               "in": "check_trace_leaks_label",
               "kind": "raise",
-              "line": 1471
+              "line": 1518
             },
             {
               "in": "check_trace_leaks_label",
               "kind": "raise",
-              "line": 1495
+              "line": 1542
             },
             {
               "in": "check_star_row",
               "kind": "raise",
-              "line": 1549
+              "line": 1596
             },
             {
               "in": "check_star_row",
-              "kind": "raise",
-              "line": 1553
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1556
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1560
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1562
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1566
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1568
-            },
-            {
-              "in": "check_star_row",
-              "kind": "raise",
-              "line": 1570
-            },
-            {
-              "in": "validate_training_set",
-              "kind": "raise",
-              "line": 1589
-            },
-            {
-              "in": "validate_training_set",
               "kind": "raise",
               "line": 1600
             },
             {
-              "in": "validate_training_set",
+              "in": "check_star_row",
+              "kind": "raise",
+              "line": 1603
+            },
+            {
+              "in": "check_star_row",
+              "kind": "raise",
+              "line": 1607
+            },
+            {
+              "in": "check_star_row",
+              "kind": "raise",
+              "line": 1609
+            },
+            {
+              "in": "check_star_row",
+              "kind": "raise",
+              "line": 1613
+            },
+            {
+              "in": "check_star_row",
               "kind": "raise",
               "line": 1615
             },
             {
-              "in": "validate_training_set",
-              "kind": "except",
-              "line": 1616
-            },
-            {
-              "in": "validate_training_set",
+              "in": "check_star_row",
               "kind": "raise",
               "line": 1617
             },
             {
               "in": "validate_training_set",
-              "kind": "except",
-              "line": 1620
+              "kind": "raise",
+              "line": 1636
             },
             {
               "in": "validate_training_set",
               "kind": "raise",
-              "line": 1622
+              "line": 1647
             },
             {
-              "in": "check_frames",
-              "kind": "raise",
-              "line": 1641
-            },
-            {
-              "in": "check_stamps",
+              "in": "validate_training_set",
               "kind": "raise",
               "line": 1662
             },
             {
+              "in": "validate_training_set",
+              "kind": "except",
+              "line": 1663
+            },
+            {
+              "in": "validate_training_set",
+              "kind": "raise",
+              "line": 1664
+            },
+            {
+              "in": "validate_training_set",
+              "kind": "except",
+              "line": 1667
+            },
+            {
+              "in": "validate_training_set",
+              "kind": "raise",
+              "line": 1669
+            },
+            {
+              "in": "check_frames",
+              "kind": "raise",
+              "line": 1688
+            },
+            {
+              "in": "check_stamps",
+              "kind": "raise",
+              "line": 1709
+            },
+            {
               "in": "load",
               "kind": "raise",
-              "line": 1787
+              "line": 1834
             },
             {
               "in": "load",
               "kind": "except",
-              "line": 1790
+              "line": 1837
             },
             {
               "in": "load",
               "kind": "raise",
-              "line": 1791
+              "line": 1838
             }
           ],
-          "hash": "6f23d2a426abf169d04ad05372dbc424de311c57dee7e2f4ba059709e3e54eb9",
+          "hash": "39dae2e1707dcad09697b62ddde1cfef3a2de90cb3da74f783f3af58dbfc7c99",
           "importsFiles": [
             "src/aspire_si_gates/answer_format.py",
             "src/aspire_si_gates/constants.py"
@@ -1426,7 +1426,7 @@
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 13,
+      "testedBy": 14,
       "unresolvedSites": 0
     },
     {
@@ -1795,6 +1795,20 @@
         },
         {
           "exports": [
+            "test_frequent_phrases_exact_equivalence_and_pruning",
+            "test_parse_answer_does_not_cross_newlines_for_tag_colon",
+            "test_parse_answer_linear_on_adversarial_blank_lines"
+          ],
+          "hash": "39cffc0d0762e1484ba2ab02c2757463c1d720bf7b0507274df6a4e4602eb8df",
+          "importsFiles": [
+            "src/aspire_si_gates/answer_format.py",
+            "src/aspire_si_gates/gates.py"
+          ],
+          "path": "tests/test_wave_g15_gates.py",
+          "pytestStyle": true
+        },
+        {
+          "exports": [
             "test_every_action_is_pinned_by_commit_sha_with_a_version_comment",
             "test_every_workflow_sets_empty_top_level_permissions_and_disables_checkout_credentials",
             "test_pages_write_and_id_token_are_on_the_deploy_job_only",
@@ -1996,7 +2010,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 16
+          "files": 17
         }
       ],
       "readers": [],
@@ -2048,7 +2062,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 16,
+          "files": 17,
           "job": "test",
           "runner": "pytest",
           "step": "Run tests with coverage (warnings as errors)"
@@ -2565,8 +2579,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "8bd61ad4f48edb54c2f92c405fdd009bd3d204a8",
-    "tracked": 68
+    "commit": "a21c520580ffd7a4cad0f24ab7f18aa5840a6cf4",
+    "tracked": 69
   },
   "landings": [
     {
@@ -2796,6 +2810,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 20,
+  "testFiles": 21,
   "unassigned": []
 }
